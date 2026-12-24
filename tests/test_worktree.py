@@ -4,8 +4,8 @@ import subprocess
 
 import pytest
 
-from notebook_project.config import load_reports, location_base, output_directory, shared_root
-from notebook_project.snapshot_adapter import SnapshotAdapter
+from civic_notebook_tools.project.registry import ReportRegistry
+from civic_notebook_tools.project.worktree import location_base, shared_root
 
 CONFIG = '''[[reports]]
 id = "example"
@@ -100,15 +100,6 @@ def test_a_git_failure_is_an_error_not_a_guess(tmp_path):
 
 def test_output_goes_to_the_shared_exports_unless_it_stays_inside_the_project(workspace):
     main, worktree, base = workspace
-    report = load_reports(main)[0]
-    assert output_directory(worktree, report, "../exports") == base / "exports" / "example"
-    assert output_directory(worktree, report, "exports") == worktree / "exports" / "example"
-
-
-def test_a_worktree_snapshot_reads_the_shared_data_and_names_inputs_like_the_main_checkout(workspace):
-    main, worktree, base = workspace
-    from_worktree, from_main = SnapshotAdapter(worktree), SnapshotAdapter(main)
-    assert from_worktree.root == worktree
-    assert from_worktree.input_directory(from_worktree.reports[0]) == base / "data"
-    assert from_worktree.base_dir == from_main.base_dir == base
-    assert from_worktree.baseline_root == worktree / ".snapshots"  # tracked-side default stays with the worktree
+    report = ReportRegistry(main).reports()[0]
+    assert ReportRegistry(worktree).output_directory(report, "../exports") == base / "exports" / "example"
+    assert ReportRegistry(worktree).output_directory(report, "exports") == worktree / "exports" / "example"

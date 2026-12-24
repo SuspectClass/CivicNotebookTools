@@ -1,8 +1,8 @@
 """The notebook says which input files it read; the manifest takes that from it."""
 import json
 import pytest
-from notebook_project.input_files import InputFiles
-from notebook_project.run_manifest import COMPLETE, file_digest
+from civic_notebook_tools.provenance.input_files import InputFiles
+from civic_notebook_tools.provenance.run_manifest import COMPLETE, file_digest
 
 
 @pytest.fixture

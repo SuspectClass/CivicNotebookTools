@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from notebook_project.run_manifest import COMPLETE, MANIFEST_FILE, mark_mixed, read_manifest, write_manifest
+from civic_notebook_tools.provenance.run_manifest import COMPLETE, MANIFEST_FILE, mark_mixed, read_manifest, write_manifest
 
 
 def test_a_folder_without_a_manifest_makes_no_claim(tmp_path):

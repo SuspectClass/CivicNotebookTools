@@ -11,7 +11,7 @@ In an interactive session pass no ``output_root``: files are found and checked, 
 """
 from pathlib import Path
 
-from .config import expand_inputs
+from ..project.paths import expand_inputs
 from .run_manifest import UNSEALED, file_digest, read_manifest, write_manifest
 
 

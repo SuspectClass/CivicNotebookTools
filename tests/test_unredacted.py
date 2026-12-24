@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from notebook_project.unredacted import MARKER, marked_directory, unredacted_inputs
+from civic_notebook_tools.provenance.unredacted import MARKER, marked_directory, unredacted_inputs
 
 
 def touch(path: Path, text: str = "x") -> Path:

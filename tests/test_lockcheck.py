@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from notebook_project import lockcheck
+from civic_notebook_tools.provenance import lockcheck
 
 LOCK = """
 [[package]]
