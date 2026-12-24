@@ -79,3 +79,27 @@ def test_drift_stops_a_run_and_says_how_to_fix_it(tmp_path, monkeypatch):
 
 def test_no_lockfile_means_nothing_to_check(tmp_path):
     assert lockcheck.require_locked_environment(tmp_path) is None
+
+
+GIT_LOCK = """
+[[package]]
+name = "tool"
+version = "1.0"
+[package.source]
+type = "git"
+resolved_reference = "aaaaaaaaaaaaaaaa"
+"""
+
+
+@pytest.mark.parametrize("record, problem", [
+    ('{"vcs_info": {"commit_id": "aaaaaaaaaaaaaaaa"}}', None),
+    ('{"vcs_info": {"commit_id": "bbbbbbbbbbbbbbbb"}}', "commit bbbbbbbbbbbb"),
+    ('{"dir_info": {"editable": true}}', "something other than Git"),
+    (None, "something other than Git"),
+])
+def test_a_git_package_must_be_installed_from_the_locked_commit(tmp_path, monkeypatch, record, problem):
+    (tmp_path / "poetry.lock").write_text(GIT_LOCK)
+    dist = SimpleNamespace(metadata={"Name": "tool"}, version="1.0", read_text=lambda name: record)
+    monkeypatch.setattr(lockcheck.importlib.metadata, "distributions", lambda: [dist])
+    found = lockcheck.drift(tmp_path / "poetry.lock")
+    assert found == [] if problem is None else problem in found[0]
