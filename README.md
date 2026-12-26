@@ -9,6 +9,9 @@ Tools for reproducible data notebooks. Experimental: interfaces may still change
 
 Both use only the standard library. Reading a notebook's parameter defaults needs the `runner` extra.
 
+Moving from copied template files: see the [migration guide](https://github.com/SuspectClass/ScottDataNotebookTemplate/blob/test/library/docs/MIGRATING.md)
+in the template, and [notes on specific projects](docs/consumer-notes.md).
+
 ## Develop
 
 ```bash
