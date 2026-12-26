@@ -23,6 +23,4 @@ jobs:
       - run: poetry env use "$(which python)"
       - run: poetry check --lock
       - run: poetry install
-      - run: poetry run pytest
-      - run: poetry run ruff check .
-      - run: poetry run mypy src
+      - run: poetry run poe check
