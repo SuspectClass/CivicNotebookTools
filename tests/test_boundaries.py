@@ -1,11 +1,13 @@
-"""The modules stay severable: standard library only, and dependencies point one way."""
+"""The modules stay severable: few third-party imports, and dependencies point one way."""
 import ast
 from pathlib import Path
 import sys
 
 PACKAGE = Path(__file__).parents[1] / "src" / "civic_notebook_tools"
-ALLOWED = {"project": set(), "provenance": {"project"}}  # module -> the sibling modules it may import
-LAZY_THIRD_PARTY = {"jupytext"}  # imported inside a function only
+# module -> the sibling modules it may import
+ALLOWED = {"project": set(), "provenance": {"project"}, "authoring": {"project", "provenance"}}
+TOP_THIRD_PARTY = {"authoring": {"IPython", "matplotlib"}}  # module -> what its extra provides for the whole module
+LAZY_THIRD_PARTY = {"jupytext", "nbformat", "pandas"}  # imported inside a function or for type checking only
 
 
 def imports(tree):
@@ -29,6 +31,8 @@ def test_imports():
                     continue
                 names = [node.module] if isinstance(node, ast.ImportFrom) else [alias.name for alias in node.names]
                 for name in (n.split(".")[0] for n in names):
-                    if name not in sys.stdlib_module_names and not (name in LAZY_THIRD_PARTY and not at_top):
+                    if name in sys.stdlib_module_names or name in TOP_THIRD_PARTY.get(module, set()):
+                        continue
+                    if at_top or name not in LAZY_THIRD_PARTY:
                         problems.append(f"{path.name} imports {name}")
     assert problems == []
