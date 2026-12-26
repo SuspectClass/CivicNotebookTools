@@ -83,3 +83,14 @@ def test_expand_inputs_handles_patterns_and_names_what_is_missing(tmp_path):
     assert expand_inputs(tmp_path, ["*.csv", "a.csv"]) == [tmp_path / "a.csv"]
     with pytest.raises(FileNotFoundError, match="b.csv.*it holds a.csv"):
         expand_inputs(tmp_path, ["b.csv"])
+
+
+def test_a_project_can_allow_other_slugs(root):
+    class Registry(ReportRegistry):
+        def check_slug(self, slug):
+            safe_name(slug.lower())
+
+    (root / "config" / "reports.toml").write_text(ENTRY.replace('slug = "example"', 'slug = "EXAMPLE"'))
+    with pytest.raises(ValueError):
+        ReportRegistry(root).reports()
+    assert Registry(root).report("example").slug == "EXAMPLE"

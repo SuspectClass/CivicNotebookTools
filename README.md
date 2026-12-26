@@ -9,8 +9,6 @@ Tools for reproducible data notebooks. Experimental: interfaces may still change
 
 Both use only the standard library. Reading a notebook's parameter defaults needs the `runner` extra.
 
-Moving from copied template files: [docs/MIGRATING.md](docs/MIGRATING.md).
-
 ## Develop
 
 ```bash

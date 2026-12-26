@@ -47,6 +47,10 @@ class ReportRegistry:
     # Earlier registries (a past run's saved copy included) listed the run's outputs; they are the notebook's now.
     unused_keys: tuple[str, ...] = ("required_artifacts", "required_tables")
 
+    def check_slug(self, slug: str) -> None:
+        """Override to allow other report file names."""
+        safe_name(slug)
+
     def __init__(self, root: Path, config: str = "config/reports.toml"):
         self.root = Path(root)
         self.config = str(config)
@@ -61,7 +65,7 @@ class ReportRegistry:
         """One entry as a checked report. Override to read more keys or check more."""
         report = self.report_class(**{key: value for key, value in entry.items() if key not in self.unused_keys})
         safe_name(report.id)
-        safe_name(report.slug)
+        self.check_slug(report.slug)
         relative_path(report.source)
         location_path(report.input_root)
         location_path(report.output_root)
