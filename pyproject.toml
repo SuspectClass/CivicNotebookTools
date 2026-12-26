@@ -1,0 +1,33 @@
+[project]
+name = "civic-notebook-tools"
+version = "0.1.0"
+description = "Tools for reproducible data notebooks"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []  # `project` and `provenance` use only the standard library
+
+[project.optional-dependencies]
+runner = ["jupytext>=1.17,<2"]  # reading a notebook's parameter defaults
+
+[tool.poetry]
+packages = [{ include = "civic_notebook_tools", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+jupytext = ">=1.17,<2"
+pytest = ">=8,<10"
+mypy = ">=1.13,<2"
+ruff = ">=0.14,<1"
+
+[build-system]
+requires = ["poetry-core>=2,<3"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff.lint]
+select = ["F"]
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
