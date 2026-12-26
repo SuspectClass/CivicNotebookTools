@@ -1,11 +1,11 @@
 import pytest
-from notebook_project.figures import FigureManager
+from civic_notebook_tools.authoring.figures import FigureManager
 
 
 def test_figure_identity_and_numbering(monkeypatch):
     import matplotlib.pyplot as plt
     payloads = []
-    monkeypatch.setattr("notebook_project.figures.emit", lambda payload, **kwargs: payloads.append(payload))
+    monkeypatch.setattr("civic_notebook_tools.authoring.figures.emit", lambda payload, **kwargs: payloads.append(payload))
     manager = FigureManager()
     fig, ax = plt.subplots()
     ax.set_title("Synthetic count")
@@ -18,7 +18,7 @@ def test_figure_identity_and_numbering(monkeypatch):
 
 def test_alt_text_is_given_where_the_figure_is_rendered(monkeypatch):
     payloads = []
-    monkeypatch.setattr("notebook_project.figures.emit", lambda payload, **kwargs: payloads.append(payload))
+    monkeypatch.setattr("civic_notebook_tools.authoring.figures.emit", lambda payload, **kwargs: payloads.append(payload))
     manager = FigureManager()
     manager.render(_figure(), "inline", alt_text="Written beside the plot")
     assert payloads[0]["alt"] == "Written beside the plot"
@@ -29,7 +29,7 @@ def test_alt_text_is_given_where_the_figure_is_rendered(monkeypatch):
 
 def test_rerendering_a_figure_keeps_its_number_and_replaces_it(monkeypatch):
     payloads = []
-    monkeypatch.setattr("notebook_project.figures.emit", lambda payload, **kwargs: payloads.append(payload))
+    monkeypatch.setattr("civic_notebook_tools.authoring.figures.emit", lambda payload, **kwargs: payloads.append(payload))
     manager = FigureManager()
     for name in ("a", "b", "a", "a", "b"):  # a notebook run again, cell by cell, in any order
         fig = _figure()
@@ -55,7 +55,7 @@ def _png_dpi(data):
 def test_figure_payload_uses_configurable_dpi(monkeypatch):
     import base64
     payloads = []
-    monkeypatch.setattr("notebook_project.figures.emit", lambda payload, **kwargs: payloads.append(payload))
+    monkeypatch.setattr("civic_notebook_tools.authoring.figures.emit", lambda payload, **kwargs: payloads.append(payload))
     for dpi in (180, 100):
         FigureManager(dpi=dpi).render(_figure(), "a", alt_text="alt")
         assert round(_png_dpi(base64.b64decode(payloads[-1]["png"]))[0]) == dpi
@@ -64,7 +64,7 @@ def test_figure_payload_uses_configurable_dpi(monkeypatch):
 
 
 def test_figure_export_dir_writes_numbered_and_unnumbered(monkeypatch, tmp_path):
-    monkeypatch.setattr("notebook_project.figures.emit", lambda payload, **kwargs: None)
+    monkeypatch.setattr("civic_notebook_tools.authoring.figures.emit", lambda payload, **kwargs: None)
     manager = FigureManager(export_dir=tmp_path / "out")
     manager.render(_figure(), "a", alt_text="alt")
     assert (tmp_path / "out" / "a.png").is_file()
@@ -88,3 +88,14 @@ def test_figure_export_dir_is_validated(tmp_path):
             FigureManager(export_dir=bad, protected_dirs=[tmp_path / "raw"])
     with pytest.raises(ValueError, match="export_dir"):
         FigureManager().save_unnumbered(_figure(), "a")
+
+
+def test_a_subclass_changes_how_a_figure_is_published():
+    seen = []
+
+    class Figures(FigureManager):
+        def publish(self, name, alt_text, png):
+            seen.append((name, alt_text))
+
+    Figures().render(_figure(), "a", alt_text="alt")
+    assert seen == [("a", "alt")]

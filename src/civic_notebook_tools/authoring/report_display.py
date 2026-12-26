@@ -3,7 +3,7 @@ import csv
 import io
 import re
 from IPython.display import display
-from .config import safe_name
+from ..project.paths import safe_name
 
 MIME = "application/vnd.notebook-report.v1+json"
 
@@ -99,11 +99,26 @@ def table(frame, name: str) -> None:
 
 
 class ReportDisplay:
-    """Adapted from flock.report_display; counters belong to one report run."""
+    """Numbered report tables; counters belong to one report run.
+
+    Subclass to change how captions, notes and tables are published: override ``markdown``,
+    ``table`` or ``numbered_caption``.
+    """
 
     def __init__(self):
         self._table_number = 0
         self._table_numbers: dict[str, int] = {}  # a table keeps its number when its cell is rerun
+
+    def markdown(self, text: str, name: str) -> None:
+        """Publish a caption or note."""
+        markdown(text, name)
+
+    def table(self, frame, name: str) -> None:
+        """Publish a table."""
+        table(frame, name)
+
+    def numbered_caption(self, number: int, caption: str) -> str:
+        return f"**Table {number}. {caption}**"
 
     def display_table(self, frame, caption: str, name: str, contract=None) -> None:
         """Display a published table; a ``Table`` contract must match its columns exactly.
@@ -119,8 +134,8 @@ class ReportDisplay:
         if name not in self._table_numbers:
             self._table_number += 1
             self._table_numbers[name] = self._table_number
-        markdown(f"**Table {self._table_numbers[name]}. {caption}**", f"caption_{name}")
-        table(frame, name)
+        self.markdown(self.numbered_caption(self._table_numbers[name], caption), f"caption_{name}")
+        self.table(frame, name)
 
     def preview_table(self, frame, caption: str, *, columns=None, limit=20,
                       rename=None, export_name=None, name=None) -> None:
@@ -149,4 +164,4 @@ class ReportDisplay:
             note = f"Showing {limit:,} of {len(frame):,} rows."
             if export_name:
                 note = f"Showing {limit:,} of {len(frame):,} rows; the complete table is exported as `{export_name}`."
-            markdown(note, f"{name}-note")
+            self.markdown(note, f"{name}-note")

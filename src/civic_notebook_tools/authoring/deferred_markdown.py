@@ -8,13 +8,15 @@ notebook's outputs, so export needs no live variables.
 
 Missing, duplicate and unmatched values fail. An empty string deliberately omits the
 block, for example a commentary section that is switched off.
-
-Adapted from FlockData ``flock/report_export.py`` at 507d2c4
-(``preview_deferred_markdown`` and ``resolve_deferred_markdown``).
 """
-import nbformat
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from .report_display import MIME
+
+if TYPE_CHECKING:
+    import nbformat
 
 SLOT_TAG_PREFIX = "deferred-markdown:"
 KIND = "deferred"

@@ -1,11 +1,11 @@
 import pytest
-from notebook_project.report_display import ReportDisplay, table
+from civic_notebook_tools.authoring.report_display import ReportDisplay, table
 
 
 def test_table_escaping_and_caption_counter(monkeypatch):
     import pandas as pd
     payloads = []
-    monkeypatch.setattr("notebook_project.report_display.emit", lambda payload, **kwargs: payloads.append(payload))
+    monkeypatch.setattr("civic_notebook_tools.authoring.report_display.emit", lambda payload, **kwargs: payloads.append(payload))
     table(pd.DataFrame({"Label": ["A|B", "line\nbreak", None]}), "escape_test")
     assert "A\\|B" in payloads[0]["text"]
     assert "line<br>break" in payloads[0]["text"]
@@ -19,8 +19,8 @@ def test_table_escaping_and_caption_counter(monkeypatch):
 @pytest.fixture
 def emitted(monkeypatch):
     payloads = []
-    monkeypatch.setattr("notebook_project.report_display.emit", lambda payload, **kwargs: payloads.append(payload))
-    monkeypatch.setattr("notebook_project.report_display.display", lambda *args, **kwargs: payloads.append({"kind": "notebook-only"}))
+    monkeypatch.setattr("civic_notebook_tools.authoring.report_display.emit", lambda payload, **kwargs: payloads.append(payload))
+    monkeypatch.setattr("civic_notebook_tools.authoring.report_display.display", lambda *args, **kwargs: payloads.append({"kind": "notebook-only"}))
     return payloads
 
 
@@ -101,3 +101,22 @@ def test_rerunning_a_table_cell_keeps_its_number(emitted):
     captions = [p["text"] for p in emitted if p["kind"] == "markdown"]
     assert captions == ["**Table 1. First**", "**Table 2. Second**", "**Table 1. First**",
                         "**Table 2. Second**", "**Table 3. Third**"]
+
+
+def test_a_subclass_changes_how_captions_and_tables_are_published():
+    import pandas as pd
+    from civic_notebook_tools.authoring.report_display import ReportDisplay
+    seen = []
+
+    class Display(ReportDisplay):
+        def markdown(self, text, name):
+            seen.append(text)
+
+        def table(self, frame, name):
+            seen.append(name)
+
+        def numbered_caption(self, number, caption):
+            return f"{number}: {caption}"
+
+    Display().preview_table(pd.DataFrame({"a": [1, 2]}), "Two rows", limit=1, name="rows")
+    assert seen == ["1: Two rows", "rows", "Showing 1 of 2 rows."]

@@ -2,7 +2,7 @@ import nbformat
 import pytest
 from types import SimpleNamespace
 
-from notebook_project.report_templates import render, render_markdown_template
+from civic_notebook_tools.authoring.report_templates import render, render_markdown_template
 
 
 def notebook(tmp_path, source="Count {count:,}; rate {rate:.1f}%; braces {{ok}}", duplicate=False):
@@ -29,7 +29,7 @@ def test_clear_template_failures(tmp_path, case):
 @pytest.mark.parametrize('tags', [['data-guide:Bad'], ['data-guide:'], ['data-guide:one', 'data-guide:two'], ['guide-slot:one', 'guide-slot:two']])
 def test_guide_tag_validation(tmp_path, tags):
     import nbformat
-    from notebook_project.report_templates import render_tagged_markdown_cells
+    from civic_notebook_tools.authoring.report_templates import render_tagged_markdown_cells
     cells = [nbformat.v4.new_markdown_cell('Text', metadata={'tags': tags})]
     path = tmp_path / 'guide.ipynb'
     nbformat.write(nbformat.v4.new_notebook(cells=cells), path)
@@ -45,7 +45,7 @@ def _guide_notebook(tmp_path, *cells):
 
 
 def test_guide_sections_follow_the_notebook_not_their_names(tmp_path):
-    from notebook_project.report_templates import render_tagged_markdown_cells
+    from civic_notebook_tools.authoring.report_templates import render_tagged_markdown_cells
     path = _guide_notebook(tmp_path, ('data-guide:zeta', '{count:,}'), ('data-guide:alpha', 'Second'),
                            ('data-guide:03-numbered-names-still-work', 'Third'))
     assert render_tagged_markdown_cells('data-guide', {'count': 1234}, notebook_path=path) == [
@@ -55,7 +55,7 @@ def test_guide_sections_follow_the_notebook_not_their_names(tmp_path):
 
 
 def test_a_slot_places_its_section_where_the_slot_is(tmp_path):
-    from notebook_project.report_templates import render_tagged_markdown_cells
+    from civic_notebook_tools.authoring.report_templates import render_tagged_markdown_cells
     path = _guide_notebook(tmp_path, ('data-guide:intro', 'Intro'), ('guide-slot:lookup', ''),
                            ('data-guide:methods', 'Methods'), ('data-guide:lookup', 'Lookup'))
     assert [name for name, _ in render_tagged_markdown_cells('data-guide', {}, notebook_path=path)] == [
@@ -67,7 +67,7 @@ def test_a_slot_places_its_section_where_the_slot_is(tmp_path):
     ((('data-guide:one', 'A'), ('guide-slot:one', ''), ('guide-slot:one', '')), 'Duplicate guide slot'),
     ((('data-guide:one', 'A'), ('data-guide:one', 'B')), 'Duplicate guide section')])
 def test_guide_slots_and_names_fail_closed(tmp_path, cells, message):
-    from notebook_project.report_templates import render_tagged_markdown_cells
+    from civic_notebook_tools.authoring.report_templates import render_tagged_markdown_cells
     with pytest.raises(ValueError, match=message):
         render_tagged_markdown_cells('data-guide', {}, notebook_path=_guide_notebook(tmp_path, *cells))
 
@@ -128,7 +128,7 @@ def test_nothing_is_called_or_evaluated():
 
 
 def test_chains_work_in_tagged_templates_and_guide_cells(tmp_path):
-    from notebook_project.report_templates import render_tagged_markdown_cells
+    from civic_notebook_tools.authoring.report_templates import render_tagged_markdown_cells
     path = tmp_path / "chains.ipynb"
     nbformat.write(nbformat.v4.new_notebook(cells=[
         nbformat.v4.new_markdown_cell("{person.name} in {states[1]}", metadata={"tags": ["markdown-template:who"]}),

@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 from string import Formatter
 from typing import Mapping
-import nbformat
 
 _ROOT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _LOOKUPS = re.compile(r"(\.[A-Za-z][A-Za-z0-9_]*|\[[^\]]*\])*")  # .attribute (no leading underscore) or [index]
@@ -53,6 +52,8 @@ def templates_from_notebook(notebook) -> dict[str, str]:
 
 
 def render_markdown_template(name: str, values: Mapping[str, object], *, notebook_path: str | Path) -> str:
+    import nbformat  # only reading a notebook file needs it
+
     templates = templates_from_notebook(nbformat.read(notebook_path, as_version=4))
     if name not in templates:
         raise ValueError(f"Missing Markdown template: {name}")
@@ -77,6 +78,8 @@ def render_tagged_markdown_cells(tag_prefix: str, values: Mapping[str, object], 
     ``deferred-markdown`` slot places report text). Names are unique; a slot with no section
     fails. Uses the same restricted placeholder contract as ordinary report templates.
     """
+    import nbformat
+
     cells = nbformat.read(notebook_path, as_version=4).cells
     sections: dict[str, str] = {}
     slots: set[str] = set()

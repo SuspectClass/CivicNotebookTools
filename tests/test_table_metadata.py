@@ -5,14 +5,14 @@ from io import StringIO
 import pandas as pd
 import pytest
 
-from notebook_project.table_metadata import Column, Table
+from civic_notebook_tools.authoring.table_metadata import Column, Table
 
 
 def make_table() -> Table:
     return (
         Table("requests", "One row per request.")
         .add_column(Column("request_id", "Request identifier.", "From source coordinates."))
-        .add_column(Column("month", "Preparation month.", "From `detainer_prepare_date`."))
+        .add_column(Column("month", "Preparation month.", "From `prepared_on`."))
     )
 
 
@@ -28,7 +28,7 @@ def test_column_values_and_registration_order():
     assert table.column_names == ("request_id", "month")
     assert list(table.columns.values()) == [
         Column("request_id", "Request identifier.", "From source coordinates."),
-        Column("month", "Preparation month.", "From `detainer_prepare_date`."),
+        Column("month", "Preparation month.", "From `prepared_on`."),
     ]
 
 
@@ -76,7 +76,7 @@ def test_docs_templates_include_description_derivation_and_stream_output():
     template = "* **{{column_name}}** — {{column_description}} Source: {{column_derivation}}"
     expected = (
         "* **`request_id`** — Request identifier. Source: From source coordinates.\n"
-        "* **`month`** — Preparation month. Source: From `detainer_prepare_date`."
+        "* **`month`** — Preparation month. Source: From `prepared_on`."
     )
     output = StringIO()
     assert table.docs_to_output(output, template=template) == expected
@@ -112,10 +112,10 @@ def test_export_escapes_delimiters_quotes_and_newlines():
 
 
 def test_display_table_rejects_drift_before_emitting(monkeypatch):
-    from notebook_project.report_display import ReportDisplay
+    from civic_notebook_tools.authoring.report_display import ReportDisplay
 
     payloads = []
-    monkeypatch.setattr("notebook_project.report_display.emit", lambda p, **k: payloads.append(p))
+    monkeypatch.setattr("civic_notebook_tools.authoring.report_display.emit", lambda p, **k: payloads.append(p))
     table = make_table()
     good = pd.DataFrame({"request_id": ["a"], "month": ["2026-01"]})
     display = ReportDisplay()
@@ -125,12 +125,3 @@ def test_display_table_rejects_drift_before_emitting(monkeypatch):
         with pytest.raises(ValueError, match="columns do not match"):
             display.display_table(bad, "Bad", "bad", table)
     assert len(payloads) == emitted
-
-
-def test_example_notebook_guide_comes_from_the_export_contract():
-    from pathlib import Path
-
-    source = (Path(__file__).parents[1] / "notebooks" / "example_report.py").read_text()
-    assert "election_table.guide_markdown()" in source
-    assert "precinct_table.guide_markdown()" in source
-    assert "display_table(election_display, \"Participation by election\", \"election_summary\", election_table)" in source

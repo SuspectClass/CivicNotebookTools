@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 import shutil
 import matplotlib.pyplot as plt
-from .config import safe_name
+from ..project.paths import safe_name
+from ..provenance.run_manifest import mark_mixed
 from .report_display import emit
-from civic_notebook_tools.provenance.run_manifest import mark_mixed
 
 
 def configure_style() -> None:
@@ -45,13 +45,16 @@ class FigureManager:
         if self.export_dir is not None:
             mark_mixed(self.export_dir, f"figure written by the figure manager: {path.name}")
 
+    def publish(self, name: str, alt_text: str, png: str) -> None:
+        """Record a rendered figure (a base64 PNG) in the notebook's output. Override to publish it differently."""
+        emit({"kind": "figure", "name": name, "alt": alt_text, "png": png}, **{"image/png": png})
+
     def render(self, fig, name: str, alt_text: str | None = None) -> None:
         """Number and display ``fig`` under ``name``; ``alt_text`` describes it and is required."""
         safe_name(name)
         description = alt_text or ""
         if not description.strip():
             raise ValueError(f"Missing alt text for figure {name!r}")
-        # Adapted from deportation.report_figures / flock.plots FigureManager.
         if self.number_figures:
             title_artist = fig._suptitle or next(
                 (axis.title for axis in fig.axes if axis.get_title()), None)
@@ -72,7 +75,7 @@ class FigureManager:
         stream = io.BytesIO()
         fig.savefig(stream, format="png", dpi=self.dpi, bbox_inches="tight", metadata={"Software": "notebook-report"})
         encoded = base64.b64encode(stream.getvalue()).decode("ascii")
-        emit({"kind": "figure", "name": name, "alt": description, "png": encoded}, **{"image/png": encoded})
+        self.publish(name, description, encoded)
         plt.close(fig)
 
     def _unnumbered_path(self, name: str, caller: str) -> Path:
