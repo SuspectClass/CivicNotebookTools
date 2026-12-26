@@ -1,7 +1,8 @@
 """The report registry: what reports a project has, and the parameters each runs with.
 
 Subclass `ReportRegistry` to change where the registry comes from or what a report is. A subclass
-sets `report_class` to its own `Report` subclass to add fields or change the files a report writes.
+sets `report_class` to its own `Report` subclass to add fields and name the files a report writes.
+`Report` holds only what the registry and the provenance modules need.
 """
 import ast
 from dataclasses import dataclass, field
@@ -19,24 +20,15 @@ RESERVED = frozenset({"PROJECT_ROOT", "INPUT_ROOT", "OUTPUT_ROOT", "TEMPLATE_NOT
 class Report:
     id: str
     source: str
-    slug: str
     title: str
     input_root: str
-    required_templates: list[str]
-    guide_sections: list[str] = field(default_factory=list)
     parameters: dict = field(default_factory=dict)  # this report's differences from the notebook's defaults
     output_root: str = "exports"  # report outputs go to <output_root>/<report id>/
 
     @property
     def report_files(self) -> list[str]:
-        """The files every run of the report writes whatever its contents: the report, and the guide when it has one.
-
-        Figures and tables are not listed anywhere: each is written where the notebook renders it.
-        """
-        files = [f"{self.slug}.md", f"{self.slug}.docx"]
-        if self.guide_sections:
-            files += [f"{self.slug}-data-and-methods.md", f"{self.slug}-data-and-methods.docx"]
-        return files
+        """The files every run of the report writes whatever its contents. A subclass names them."""
+        return []
 
 
 class ReportRegistry:
@@ -44,12 +36,7 @@ class ReportRegistry:
 
     report_class: type[Report] = Report
     reserved_parameters = RESERVED  # names the run supplies, so a report cannot set them
-    # Earlier registries (a past run's saved copy included) listed the run's outputs; they are the notebook's now.
-    unused_keys: tuple[str, ...] = ("required_artifacts", "required_tables")
-
-    def check_slug(self, slug: str) -> None:
-        """Override to allow other report file names."""
-        safe_name(slug)
+    unused_keys: tuple[str, ...] = ()  # keys an entry may hold that are ignored, such as retired ones
 
     def __init__(self, root: Path, config: str = "config/reports.toml"):
         self.root = Path(root)
@@ -62,18 +49,12 @@ class ReportRegistry:
         return entries
 
     def make_report(self, entry: dict) -> Report:
-        """One entry as a checked report. Override to read more keys or check more."""
+        """One entry as a checked report. Override, calling ``super()``, to check a subclass's fields."""
         report = self.report_class(**{key: value for key, value in entry.items() if key not in self.unused_keys})
         safe_name(report.id)
-        self.check_slug(report.slug)
         relative_path(report.source)
         location_path(report.input_root)
         location_path(report.output_root)
-        for group in (report.required_templates, report.guide_sections):
-            if len(group) != len(set(group)):
-                raise ValueError("Duplicate required identifier")
-        for value in report.required_templates:
-            safe_name(value)
         if self.reserved_parameters.intersection(report.parameters):
             raise ValueError("Report parameters contain reserved runner paths")
         return report
@@ -81,11 +62,15 @@ class ReportRegistry:
     def reports(self) -> list[Report]:
         """Every report, checked."""
         reports = [self.make_report(entry) for entry in self.entries()]
+        self.check_reports(reports)
+        return reports
+
+    def check_reports(self, reports: list[Report]) -> None:
+        """Checks across the whole registry. Override, calling ``super()``, to add more."""
         if not reports:
             raise ValueError("Configure at least one report")
-        if len({r.id for r in reports}) != len(reports) or len({r.slug for r in reports}) != len(reports):
-            raise ValueError("Duplicate report ID or output slug")
-        return reports
+        if len({report.id for report in reports}) != len(reports):
+            raise ValueError("Duplicate report ID")
 
     def report(self, report_id: str) -> Report:
         for report in self.reports():

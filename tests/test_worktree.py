@@ -10,10 +10,8 @@ from civic_notebook_tools.project.worktree import location_base, shared_root
 CONFIG = '''[[reports]]
 id = "example"
 source = "notebooks/example.py"
-slug = "example"
 title = "Example"
 input_root = "../data"
-required_templates = []
 '''
 
 

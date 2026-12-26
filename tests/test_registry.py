@@ -9,10 +9,8 @@ from civic_notebook_tools.project.registry import Report, ReportRegistry
 ENTRY = '''[[reports]]
 id = "example"
 source = "notebooks/example.py"
-slug = "example"
 title = "Example"
 input_root = "../data"
-required_templates = []
 '''
 
 
@@ -49,18 +47,38 @@ def test_reserved_parameters_are_refused(root):
 
 
 def test_a_project_can_subclass_the_report_and_the_registry(root):
-    @dataclass(frozen=True)
-    class GuideReport(Report):
-        guide_stem: str = "Guide"
+    @dataclass(frozen=True, kw_only=True)
+    class PageReport(Report):
+        page: str
 
         @property
         def report_files(self):
-            return [f"{self.slug}.md", f"{self.guide_stem}.md"]
+            return [f"{self.page}.md"]
 
     class Registry(ReportRegistry):
-        report_class = GuideReport
+        report_class = PageReport
+        unused_keys = ("retired",)
 
-    assert Registry(root).report("example").report_files == ["example.md", "Guide.md"]
+        def make_report(self, entry):
+            report = super().make_report(entry)
+            safe_name(report.page)
+            return report
+
+        def check_reports(self, reports):
+            super().check_reports(reports)
+            if len({report.page for report in reports}) != len(reports):
+                raise ValueError("Duplicate page")
+
+    registry_file = root / "config" / "reports.toml"
+    entry = ENTRY + 'page = "summary"\nretired = 1\n'
+    registry_file.write_text(entry)
+    assert Registry(root).report("example").report_files == ["summary.md"]
+    registry_file.write_text(entry + entry.replace('id = "example"', 'id = "second"'))
+    with pytest.raises(ValueError, match="Duplicate page"):
+        Registry(root).reports()
+    registry_file.write_text(entry.replace('"summary"', '"../summary"'))
+    with pytest.raises(ValueError, match="Unsafe"):
+        Registry(root).reports()
 
 
 @pytest.mark.parametrize("bad", ["", "/a", "../a", "a\\b"])
@@ -83,14 +101,3 @@ def test_expand_inputs_handles_patterns_and_names_what_is_missing(tmp_path):
     assert expand_inputs(tmp_path, ["*.csv", "a.csv"]) == [tmp_path / "a.csv"]
     with pytest.raises(FileNotFoundError, match="b.csv.*it holds a.csv"):
         expand_inputs(tmp_path, ["b.csv"])
-
-
-def test_a_project_can_allow_other_slugs(root):
-    class Registry(ReportRegistry):
-        def check_slug(self, slug):
-            safe_name(slug.lower())
-
-    (root / "config" / "reports.toml").write_text(ENTRY.replace('slug = "example"', 'slug = "EXAMPLE"'))
-    with pytest.raises(ValueError):
-        ReportRegistry(root).reports()
-    assert Registry(root).report("example").slug == "EXAMPLE"
