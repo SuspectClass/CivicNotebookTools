@@ -17,17 +17,33 @@ jupytext = ">=1.17,<2"
 pytest = ">=8,<10"
 mypy = ">=1.13,<2"
 ruff = ">=0.14,<1"
+poethepoet = ">=0.37,<1"
+pre-commit = ">=3.2,<5"
 
 [build-system]
 requires = ["poetry-core>=2,<3"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.poe.tasks]
+lint = { cmd = "ruff check .", help = "Ruff lint checks" }
+lint-fix = { cmd = "ruff check --fix .", help = "Ruff lint checks, applying automatic fixes" }
+typecheck = { cmd = "mypy src", help = "MyPy type check" }
+check-static = { sequence = ["lint", "typecheck"], help = "Lint and type check (the pre-commit hook runs this)" }
+test = { cmd = "pytest", help = "Run the unit tests" }
+check = { sequence = ["check-static", "test"], help = "Static checks and tests (the pre-push hook and CI run this)" }
+enable-hooks = { cmd = "pre-commit install", help = "Install the Git hooks in this clone" }
 
 [tool.ruff.lint]
 select = ["F"]
 
 [tool.mypy]
 ignore_missing_imports = true
+warn_return_any = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
 check_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-ra"

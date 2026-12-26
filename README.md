@@ -16,5 +16,6 @@ in the template, and [notes on specific projects](docs/consumer-notes.md).
 
 ```bash
 poetry install
-poetry run pytest && poetry run ruff check . && poetry run mypy src
+poetry run poe enable-hooks   # once per clone: static checks on commit, everything on push
+poetry run poe check
 ```
