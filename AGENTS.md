@@ -28,6 +28,10 @@ cloned from it. Interfaces are still changing.
 - This repository is public. Private names, paths, data and domain assumptions must not appear in
   code, tests or commit messages. Keep example data synthetic.
 - Keep every feature of what you copy, or say what is missing and ask.
+- After factoring a function out of the template into this library, or changing one already moved,
+  check that it does not change the generated report unexpectedly. CI here cannot tell: compare a
+  snapshot from before with one from after in the template, as its `AGENTS.md` describes, and give
+  the result in the template pull request.
 
 ## Changing things
 
