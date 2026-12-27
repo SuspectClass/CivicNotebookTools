@@ -99,3 +99,11 @@ def test_a_subclass_changes_how_a_figure_is_published():
 
     Figures().render(_figure(), "a", alt_text="alt")
     assert seen == [("a", "alt")]
+
+
+@pytest.mark.parametrize("options, expected", [({}, b"notebook-report"), ({"software": "mine"}, b"mine"),
+                                               ({"software": None}, b"Matplotlib version")])
+def test_the_png_software_text_can_be_chosen(tmp_path, monkeypatch, options, expected):
+    monkeypatch.setattr("civic_notebook_tools.authoring.figures.emit", lambda payload, **kwargs: None)
+    FigureManager(export_dir=tmp_path / "out", **options).render(_figure(), "a", alt_text="alt")
+    assert b"Software\x00" + expected in (tmp_path / "out" / "a.png").read_bytes()
