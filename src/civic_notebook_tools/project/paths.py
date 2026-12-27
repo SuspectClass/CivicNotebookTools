@@ -2,6 +2,8 @@
 from pathlib import Path
 import re
 
+from .ignore_patterns import matches_ignore_patterns
+
 
 def safe_name(value: str) -> str:
     if not re.fullmatch(r"[a-z][a-z0-9_-]*", value):
@@ -31,12 +33,13 @@ def location_path(value: str) -> Path:
 def expand_inputs(directory: Path, patterns: list[str]) -> list[Path]:
     """The input files a report declares: exact names, or glob patterns (``*``, ``?``, ``**``).
 
-    Every entry must match at least one file; directories are not inputs. Sorted, no duplicates.
+    Every entry must match at least one file; directories are not inputs, nor are operating-system files
+    (`ignore_patterns`). Sorted, no duplicates.
     """
     files: set[Path] = set()
     missing = []
     for pattern in patterns:
-        matches = [path for path in directory.glob(pattern) if path.is_file()]
+        matches = [path for path in directory.glob(pattern) if path.is_file() and not matches_ignore_patterns(path)]
         if not matches:
             missing.append(pattern)
         files.update(matches)

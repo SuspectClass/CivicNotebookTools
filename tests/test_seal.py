@@ -33,6 +33,13 @@ def test_a_sealed_folder_lists_its_files_and_inputs(run):
     assert compare_folder(exports, manifest).problems() == []
 
 
+def test_the_seal_says_which_operating_system_files_it_left_out(run, capsys):
+    info, exports = run
+    (exports / "._report.md").write_bytes(b"\x00")
+    assert "._report.md" not in Sealer().seal(info, exports)["artifacts"]
+    assert "so not listed: ._report.md" in capsys.readouterr().out
+
+
 def test_a_subclass_adds_fields_but_cannot_replace_standard_ones(run):
     info, exports = run
 

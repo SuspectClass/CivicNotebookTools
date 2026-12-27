@@ -1,6 +1,6 @@
 """`InputFiles` remembers what was read, for the guide's list of inputs."""
-from notebook_project.input_sources import COLUMNS
-from notebook_project.input_files import InputFiles
+from civic_notebook_tools.provenance.input_sources import COLUMNS
+from civic_notebook_tools.provenance.input_files import InputFiles
 
 
 def make_root(tmp_path):

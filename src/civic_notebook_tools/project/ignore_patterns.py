@@ -14,19 +14,20 @@ Imports nothing from this package, so any module may use it.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from fnmatch import fnmatchcase
 from pathlib import Path
 
 IGNORE_PATTERNS: tuple[str, ...] = (".DS_Store", "._*")  # matched against a file's name, not its folder
 
 
-def matches_ignore_patterns(path: Path | str) -> bool:
-    """Whether a file's name matches one of `IGNORE_PATTERNS`."""
+def matches_ignore_patterns(path: Path | str, patterns: Iterable[str] = IGNORE_PATTERNS) -> bool:
+    """Whether a file's name matches one of `patterns`."""
     name = Path(path).name
-    return any(fnmatchcase(name, pattern) for pattern in IGNORE_PATTERNS)
+    return any(fnmatchcase(name, pattern) for pattern in patterns)
 
 
-def ignored_files(directory: Path) -> list[str]:
+def ignored_files(directory: Path, patterns: Iterable[str] = IGNORE_PATTERNS) -> list[str]:
     """The files under `directory` that match, as paths relative to it, so a caller can say what it left out."""
     return sorted(path.relative_to(directory).as_posix() for path in directory.rglob("*")
-                  if path.is_file() and matches_ignore_patterns(path))
+                  if path.is_file() and matches_ignore_patterns(path, patterns))

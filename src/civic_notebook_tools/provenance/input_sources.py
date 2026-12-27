@@ -7,11 +7,11 @@ someone can fetch them again. Add a row when you download or make a file, and re
 you replace the file. A run refuses an input with no row, and an input whose bytes no longer match its row, so
 a silently changed download cannot slip in. The columns are:
 
-    source_file    the path under the input root, as the manifest names it (novi/voters.csv)
+    source_file    the path under the input root, as the manifest names it (city/members.csv)
     type           "stored" (or blank): the file lives in the data folder and is published with it. "link": the file is
                    too large or not ours to store, so it is fetched again from `download_url` (which must then be an
                    https link, and the sha256 says what the download must be)
-    title          a readable name for the file ("Registered voters"), for the guide's list of inputs
+    title          a readable name for the file ("Membership roll"), for the guide's list of inputs
     publisher      who publishes or made it ("City Clerk", "Census Bureau")
     description    one public sentence on what the file is and what the report uses it for
     release        which release or version of the source this is, in words

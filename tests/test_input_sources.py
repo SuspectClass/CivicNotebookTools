@@ -1,9 +1,9 @@
 """`input_sources.csv`: where each input came from, checked against what a run read."""
 import pytest
 
-from notebook_project import input_sources
-from notebook_project.input_sources import COLUMNS
-from notebook_project.run_manifest import file_digest, read_manifest, write_manifest
+from civic_notebook_tools.provenance import input_sources
+from civic_notebook_tools.provenance.input_sources import COLUMNS
+from civic_notebook_tools.provenance.run_manifest import file_digest, read_manifest, write_manifest
 
 TABLE = "data/input_sources.csv"
 

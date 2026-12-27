@@ -1,19 +1,16 @@
 """Files the operating system adds (`.DS_Store`, AppleDouble `._` files) are not part of any run."""
 
-import json
 from pathlib import Path
 
 import pytest
 
-from notebook_project.config import expand_inputs
-from notebook_project.ignore_patterns import IGNORE_PATTERNS, ignored_files, matches_ignore_patterns
-from notebook_project.run_manifest import file_digest, publish_files, unlisted_files
-from notebook_project.seal import compare_folder, produced_files
-from notebook_project.storage.local import LocalStorage
-from notebook_project.storage.publication import plan_folder
+from civic_notebook_tools.project.ignore_patterns import IGNORE_PATTERNS, ignored_files, matches_ignore_patterns
+from civic_notebook_tools.project.paths import expand_inputs
+from civic_notebook_tools.provenance.run_manifest import publish_files, unlisted_files
+from civic_notebook_tools.provenance.seal import compare_folder, produced_files
 
 
-@pytest.mark.parametrize("name", [".DS_Store", "._mi_place_aliases.csv", "sub/._report.md", "deep/er/.DS_Store", Path("._x")])
+@pytest.mark.parametrize("name", [".DS_Store", "._place_names.csv", "sub/._report.md", "deep/er/.DS_Store", Path("._x")])
 def test_the_operating_systems_files_match(name):
     assert matches_ignore_patterns(name)
 
@@ -67,21 +64,16 @@ def test_an_older_manifest_that_lists_one_still_matches_its_folder(tmp_path):
     assert compare_folder(tmp_path, {"artifacts": listed}).problems() == []
 
 
-def test_an_older_manifest_that_lists_one_does_not_publish_it(tmp_path):
-    make_run(tmp_path)
-    listed = {**produced_files(tmp_path), "._report.md": file_digest(tmp_path / "._report.md")}
-    (tmp_path / "manifest.json").write_text(json.dumps(
-        {"schema_version": 3, "kind": "run", "status": "complete", "git": {"commit": "abc", "clean": True}, "inputs": {}, "unredacted_inputs": [],
-         "environment_matches_lock": True, "artifacts": listed}))
-    assert [f.path for f in plan_folder(tmp_path).files] == ["report.md", "sub/t.tsv"]
-
-
-def test_a_publication_folder_does_not_list_them(tmp_path):
-    make_run(tmp_path)
-    assert [e.path for e in LocalStorage(tmp_path).entries()] == ["report.md", "sub/t.tsv"]
-
-
 @pytest.mark.parametrize("pattern", ["*", "**/*", "*.md", "sub/*.tsv"])
 def test_an_input_pattern_does_not_read_them(tmp_path, pattern):
     make_run(tmp_path)
     assert not [path for path in expand_inputs(tmp_path, [pattern]) if matches_ignore_patterns(path)]
+
+
+def test_a_project_can_add_names_to_leave_out(tmp_path):
+    make_run(tmp_path)
+    (tmp_path / "Thumbs.db").write_text("x")
+    ignored = frozenset({*IGNORE_PATTERNS, "Thumbs.db"})
+    assert set(produced_files(tmp_path, ignored=ignored)) == {"report.md", "sub/t.tsv"}
+    listed = {**produced_files(tmp_path, ignored=ignored), "Thumbs.db": "0" * 64}
+    assert compare_folder(tmp_path, {"artifacts": listed}, ignored=ignored).problems() == []

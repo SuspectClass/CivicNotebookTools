@@ -21,19 +21,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..project.ignore_patterns import IGNORE_PATTERNS, ignored_files, matches_ignore_patterns
 from ..project.paths import relative_path
 from .lockcheck import require_locked_environment
 from .run_manifest import COMPLETE, FAILED_DIR, MANIFEST_FILE, RUN, SCHEMA_VERSION, UNSEALED, file_digest, read_manifest, write_manifest
 from .unredacted import unredacted_inputs
 
-IGNORED = {".DS_Store"}
+IGNORED = frozenset(IGNORE_PATTERNS)  # patterns matched against a file's name
 
 
-def produced_files(directory: Path, *, ignored: frozenset[str] = frozenset(IGNORED)) -> dict[str, str]:
+def produced_files(directory: Path, *, ignored: frozenset[str] = IGNORED) -> dict[str, str]:
     """Every file in the folder except the manifest itself, as ``{relative name: sha256}``."""
     return {path.relative_to(directory).as_posix(): file_digest(path)
             for path in sorted(directory.rglob("*"))
-            if path.is_file() and path.name not in ignored and path.name != MANIFEST_FILE
+            if path.is_file() and not matches_ignore_patterns(path, ignored) and path.name != MANIFEST_FILE
             and FAILED_DIR not in path.relative_to(directory).parts}
 
 
@@ -51,7 +52,7 @@ class FolderDifferences:
                 + [f"changed since it was hashed: {name}" for name in self.changed])
 
 
-def compare_folder(folder: Path, manifest: dict, *, ignored: frozenset[str] = frozenset(IGNORED)) -> FolderDifferences:
+def compare_folder(folder: Path, manifest: dict, *, ignored: frozenset[str] = IGNORED) -> FolderDifferences:
     """Read the folder now and compare it with the `artifacts` of `manifest`.
 
     A manifest's status cannot be kept true after it is written: something that writes into
@@ -59,7 +60,8 @@ def compare_folder(folder: Path, manifest: dict, *, ignored: frozenset[str] = fr
     checked when it is relied on, here after a run has copied its files into the exports. The
     answer is true at the moment it is given; a folder can change afterwards.
     """
-    listed = manifest.get("artifacts") or {}
+    listed = {name: digest for name, digest in (manifest.get("artifacts") or {}).items()
+              if not matches_ignore_patterns(name, ignored)}  # a run sealed by earlier code may list one
     present = produced_files(folder, ignored=ignored)
     return FolderDifferences(
         missing=sorted(set(listed) - set(present)),
@@ -102,7 +104,7 @@ class Run:
 class Sealer:
     """Writes the manifest of a finished run."""
 
-    ignored_names = frozenset(IGNORED)
+    ignored_names = IGNORED  # name patterns of files that are not part of a run
 
     def recorded_inputs(self, exports: Path) -> dict[str, str]:
         """The inputs the notebook recorded in its partial manifest: ``{relative name: sha256}``."""
@@ -158,6 +160,8 @@ class Sealer:
         if clashes := sorted(set(extra) & set(manifest)):
             raise ValueError(f"extra_fields may not replace standard manifest fields: {', '.join(clashes)}")
         manifest.update(extra)
+        if left_out := ignored_files(exports, self.ignored_names):
+            print(f"Not part of the run (see ignore_patterns.py), so not listed: {', '.join(left_out)}")
         if found := absolute_paths(manifest):
             raise ValueError("The manifest would record absolute paths: " + ", ".join(found))
         write_manifest(exports, manifest)
