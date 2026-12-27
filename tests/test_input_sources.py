@@ -127,8 +127,8 @@ def table(root, *rows):
 
 
 def full_row(name, **changes):
-    values = {"source_file": name, "type": "", "title": "ICE detainer requests", "publisher": "Deportation Data Project",
-              "description": "Records of ICE detainer requests", "release": "September 2026 processing",
+    values = {"source_file": name, "type": "", "title": "Sample request log", "publisher": "Example Data Office",
+              "description": "Records of sample requests", "release": "September 2026 processing",
               "download_url": "https://example.org/d.parquet", "landing_url": "https://example.org/page",
               "captured_utc": "2026-09-19T15:55:47+00:00", "capture_basis": "an internal basis", "processing": "",
               "license": "CC0 1.0", "notes": "an internal note", "sha256": "d" * 64, **changes}
@@ -139,8 +139,8 @@ def full_row(name, **changes):
 def test_the_guide_list_has_one_item_per_input_with_what_is_known_and_none_of_the_internal_columns(tmp_path):
     table(tmp_path, full_row("parquet/d.parquet"))
     assert input_sources.markdown_list(tmp_path, ["parquet/d.parquet"], TABLE) == (
-        "- **ICE detainer requests** (`parquet/d.parquet`): Records of ICE detainer requests. "
-        "Source: Deportation Data Project; September 2026 processing. "
+        "- **Sample request log** (`parquet/d.parquet`): Records of sample requests. "
+        "Source: Example Data Office; September 2026 processing. "
         "Obtained on 2026-09-19. Links: [download](https://example.org/d.parquet), [source page](https://example.org/page). "
         "Terms: CC0 1.0.")
     assert "internal" not in input_sources.markdown_list(tmp_path, ["parquet/d.parquet"], TABLE) and "ddd" not in input_sources.markdown_list(tmp_path, ["parquet/d.parquet"], TABLE)
@@ -162,9 +162,9 @@ def test_items_are_sorted_by_title_and_an_input_with_no_row_is_listed_as_such(tm
 def test_a_description_that_already_ends_in_a_full_stop_does_not_get_a_second(tmp_path):
     table(tmp_path, full_row("a.csv", description="Already a sentence.", release="", publisher="", download_url="",
                              landing_url="", captured_utc="", license=""))
-    assert input_sources.markdown_list(tmp_path, ["a.csv"], TABLE) == "- **ICE detainer requests** (`a.csv`): Already a sentence."
+    assert input_sources.markdown_list(tmp_path, ["a.csv"], TABLE) == "- **Sample request log** (`a.csv`): Already a sentence."
 
 
 def test_links_are_listed_without_a_date_when_none_was_recorded(tmp_path):
     table(tmp_path, full_row("a.csv", captured_utc="", description="", publisher="", release="", license="", landing_url=""))
-    assert input_sources.markdown_list(tmp_path, ["a.csv"], TABLE) == "- **ICE detainer requests** (`a.csv`): Links: [download](https://example.org/d.parquet)."
+    assert input_sources.markdown_list(tmp_path, ["a.csv"], TABLE) == "- **Sample request log** (`a.csv`): Links: [download](https://example.org/d.parquet)."
