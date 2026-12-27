@@ -61,10 +61,9 @@ class ReportRegistry:
         self.config = str(config)
 
     def entries(self) -> list[dict]:
-        """The registry's raw report tables."""
+        """The registry's raw report tables, each with its `id` (see `report_entries`)."""
         with (self.root / self.config).open("rb") as stream:
-            entries: list[dict] = tomllib.load(stream)["reports"]
-        return entries
+            return report_entries(tomllib.load(stream))
 
     def make_report(self, entry: dict) -> Report:
         """One entry as a checked report. Override, calling ``super()``, to check a subclass's fields."""
