@@ -16,6 +16,24 @@ RESERVED = frozenset({"PROJECT_ROOT", "INPUT_ROOT", "OUTPUT_ROOT", "TEMPLATE_NOT
                       "AUTOMATED_RUN"})  # AUTOMATED_RUN is injected as True by execute and snapshot runs
 
 
+def report_entries(config: dict) -> list[dict]:
+    """The report definitions in a parsed registry, each with its `id`.
+
+    A report is a table named by its id, `[reports.<id>]`, which is how `[locations.<name>]` is written. The
+    earlier form, a `[[reports]]` list whose entries hold an `id`, is still read: a capture saves a copy of the
+    file as it was then, and `verify` and `compare` rebuild it.
+    """
+    reports = config["reports"]
+    if isinstance(reports, list):
+        return reports
+    entries = []
+    for name, table in reports.items():
+        if table.get("id", name) != name:
+            raise ValueError(f"Report {name!r} has a different id: {table['id']!r}")
+        entries.append({**table, "id": name})
+    return entries
+
+
 @dataclass(frozen=True)
 class Report:
     id: str
