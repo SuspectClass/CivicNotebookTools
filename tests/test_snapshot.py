@@ -13,10 +13,10 @@ import pytest
 from PIL import Image, PngImagePlugin
 
 from civic_notebook_tools.provenance.input_files import InputFiles
-from notebook_project.snapshot_adapter import SnapshotAdapter
-from notebook_project.snapshot_cli import main
-from notebook_project.baseline_runner import BaselineRunner
-from notebook_project.config import TemplateReport, load_reports, effective_parameters
+from snapshot_project import SnapshotAdapter
+from snapshot_commands import main
+from civic_notebook_tools.snapshot.runner import BaselineRunner
+from snapshot_project import ExampleReport, effective_parameters, load_reports
 
 CONFIG = '''[reports.example]
 source = "notebooks/example.py"
@@ -62,7 +62,7 @@ def project(tmp_path, monkeypatch):
         with zipfile.ZipFile(dest/f'{report.slug}.docx','w') as archive:
             archive.writestr('word/document.xml','<document>count</document>')
             archive.writestr('docProps/core.xml','<date>now</date>')
-    monkeypatch.setattr('notebook_project.baseline_runner.pm.execute_notebook', execute)
+    monkeypatch.setattr('civic_notebook_tools.snapshot.runner.pm.execute_notebook', execute)
     monkeypatch.setattr('civic_notebook_tools.provenance.seal.require_locked_environment', lambda root: None)  # the fixture's lock is a placeholder
     monkeypatch.setattr(SnapshotAdapter, 'export_report', export)
     return tmp_path
@@ -259,7 +259,7 @@ def test_capture_immutable_and_failure_preserved(project,monkeypatch):
         adapter.capture(run,adapter.default_kernel_name)
     def fail(*args,**kwargs):
         raise RuntimeError('intentional kernel failure')
-    monkeypatch.setattr('notebook_project.baseline_runner.pm.execute_notebook',fail)
+    monkeypatch.setattr('civic_notebook_tools.snapshot.runner.pm.execute_notebook',fail)
     failed=project/'.snapshots/failed'
     with pytest.raises(RuntimeError):
         adapter.capture(failed,adapter.default_kernel_name)
@@ -390,7 +390,7 @@ def test_default_alias_not_moved_by_failed_capture(project,monkeypatch):
     latest=(project/'.snapshots/latest').resolve()
     def fail(*args,**kwargs):
         raise RuntimeError('intentional failure')
-    monkeypatch.setattr('notebook_project.baseline_runner.pm.execute_notebook',fail)
+    monkeypatch.setattr('civic_notebook_tools.snapshot.runner.pm.execute_notebook',fail)
     assert main(prefix+['capture'])==2
     assert (project/'.snapshots/latest').resolve()==latest
     assert not (project/'.snapshots/accepted').exists()
@@ -443,7 +443,7 @@ def core(title='T', created='2026-01-01', modified='2026-01-02'):
 
 
 def changes(tmp_path, left, right, ignored=None):
-    from notebook_project.baseline_runner import IGNORED_ZIP_XML_FIELDS, _zip_changes
+    from civic_notebook_tools.snapshot.runner import IGNORED_ZIP_XML_FIELDS, _zip_changes
     a = package(tmp_path / 'a.pkg', left)
     b = package(tmp_path / 'b.pkg', right)
     return _zip_changes(a, b, IGNORED_ZIP_XML_FIELDS if ignored is None else ignored)
@@ -695,7 +695,7 @@ def test_base_tsv_columns_can_be_excluded_by_adapter_hook(tmp_path):
 
 
 def test_help_documents_exit_codes_lock_and_command_details(capsys):
-    from notebook_project.snapshot_cli import main
+    from snapshot_commands import main
     assert main(['help']) == 0
     out = capsys.readouterr().out
     assert 'Exit codes' in out and '.operation-lock' in out and '$SNAPSHOT_KERNEL' in out
@@ -820,7 +820,7 @@ def test_capture_runs_in_the_real_project_and_copies_no_code(project):
 def test_kernel_spec_is_kept_in_the_capture_and_used_for_the_run(project):
     adapter,run=capture(project)
     spec=json.loads((run/'jupyter/kernels/snapshot-project/kernel.json').read_text())
-    assert spec['argv'][1:3]==['-m','notebook_project.kernel'] and spec['env']['MPLBACKEND']=='Agg'
+    assert spec['argv'][1:3]==['-m','civic_notebook_tools.snapshot.kernel'] and spec['env']['MPLBACKEND']=='Agg'
     assert set(spec['env'])=={'MPLBACKEND','PYTHONDONTWRITEBYTECODE'}  # no temp-directory paths
     runs=[json.loads(line) for line in (project/'executions.jsonl').read_text().splitlines()]
     assert all(r['jupyter_path'].endswith('/jupyter') for r in runs)
@@ -1252,8 +1252,8 @@ def test_the_review_shows_a_table_that_is_not_utf8(project,tmp_path,name):
 
 def test_a_capture_made_before_the_code_required_another_export_is_still_verified(project, monkeypatch):
     adapter, run = capture(project)
-    before = TemplateReport.report_files.fget
-    monkeypatch.setattr(TemplateReport, 'report_files', property(lambda self: [*before(self), 'added-since.txt']))
+    before = ExampleReport.report_files.fget
+    monkeypatch.setattr(ExampleReport, 'report_files', property(lambda self: [*before(self), 'added-since.txt']))
     assert adapter.verify(run)['verified']  # held to what it recorded, so a new run can be compared with it
     with pytest.raises(RuntimeError, match='required exports missing: added-since.txt'):
         adapter.verify(run, complete=True)  # a capture being made or accepted is held to the code's list

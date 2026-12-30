@@ -5,8 +5,8 @@ root, stay protected.
 """
 import pytest
 
-from notebook_project import snapshot_cli
-from notebook_project.snapshot_adapter import SnapshotAdapter
+import snapshot_commands as snapshot_cli
+from snapshot_project import SnapshotAdapter
 
 
 @pytest.fixture

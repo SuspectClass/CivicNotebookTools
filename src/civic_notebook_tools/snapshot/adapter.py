@@ -1,18 +1,26 @@
-"""Adapter that binds the shared snapshot behavior to this project's report registry."""
+"""Adapter that binds the shared snapshot behavior to a project's report registry.
+
+A project sets `registry_class` to its `ReportRegistry` subclass. Its report class gives each
+report a `slug` and `report_files`, and may give it an `input_sources` table.
+"""
 from pathlib import Path
 import json
 import os
 import tomllib
 
-from .config import effective_parameters, load_reports, location_base, relative_path, shared_root
-from civic_notebook_tools.provenance import input_sources
-from civic_notebook_tools.provenance.git_provenance import git_state as read_git_state, warn_if_unclean
-from civic_notebook_tools.provenance.run_manifest import read_manifest
-from civic_notebook_tools.provenance.seal import Run, Sealer
-from .snapshot_base import SnapshotBase, check_report_ids, parse_snapshot_settings, saved_selection, snapshot_directory, snapshot_timeout
+from ..project.paths import relative_path
+from ..project.registry import ReportRegistry
+from ..project.worktree import location_base, shared_root
+from ..provenance import input_sources
+from ..provenance.git_provenance import git_state as read_git_state, warn_if_unclean
+from ..provenance.run_manifest import read_manifest
+from ..provenance.seal import Run, Sealer
+from .base import SnapshotBase, check_report_ids, parse_snapshot_settings, saved_selection, snapshot_directory, snapshot_timeout
 
 
-class SnapshotAdapter(SnapshotBase):
+class RegistrySnapshotAdapter(SnapshotBase):
+    registry_class: type[ReportRegistry] = ReportRegistry
+    unwritten_report_hint = "End the notebook with session.write(report, OUTPUT_ROOT)."
     input_override: Path | None = None  # a parallel input tree, set by configure_input_dir
     sealed_inputs: dict  # label -> the inputs its sealed manifest recorded (set per instance)
     check_lock = True  # a run refuses to seal unless the installed packages match poetry.lock
@@ -28,7 +36,8 @@ class SnapshotAdapter(SnapshotBase):
         self.comparison_policy, self.cleanup_enabled, self.cleanup_keep = parse_snapshot_settings(settings)
         self.snapshot_dir = snapshot_directory(settings)
         self.timeout = snapshot_timeout(settings)
-        reports = load_reports(self.root, self.config)
+        registry = self.registry_class(self.root, self.config)
+        reports = registry.reports()
         check_report_ids(r.id for r in reports)
         if report is not None:
             reports = [r for r in reports if r.id == report]
@@ -39,7 +48,7 @@ class SnapshotAdapter(SnapshotBase):
         self.members = {}
         for r in reports:
             # One run per report. The label's "default" is the shared snapshot code's name for a run.
-            self.members[f"{r.id}/default"] = (r, effective_parameters(self.root, r) if read_defaults else dict(r.parameters))
+            self.members[f"{r.id}/default"] = (r, registry.effective_parameters(r) if read_defaults else dict(r.parameters))
 
     @property
     def baseline_root(self):
@@ -108,11 +117,11 @@ class SnapshotAdapter(SnapshotBase):
         """
         report = next(r for r in self.reports if f"{r.id}.ipynb" == executed.name)
         exports = self.exports_directory(mirror)
-        absent = [name for name in report.report_files
+        absent = [name for name in self.report_files_for(report)
                   if not (exports / relative_path(name)).is_file() or not (exports / relative_path(name)).stat().st_size]
         if absent:
             raise RuntimeError(f"{report.id}: the notebook did not write the report ({', '.join(absent)} missing or empty). "
-                               "End the notebook with session.write(report, OUTPUT_ROOT).")
+                               f"{self.unwritten_report_hint}")
 
 
     def git_at_start(self):
@@ -142,8 +151,9 @@ class SnapshotAdapter(SnapshotBase):
         # them. A capture's per-report folder is then a sealed run folder too.
         report = self.members[label][0]
         rows = []
-        if report.input_sources:  # checked before the seal, so that a bad row stops the run
-            table = relative_path(report.input_sources).as_posix()
+        sources = getattr(report, "input_sources", None)
+        if sources:  # checked before the seal, so that a bad row stops the run
+            table = relative_path(sources).as_posix()
             input_root = self.input_directory(report).resolve()
             recorded = (read_manifest(exports) or {}).get("inputs")
             rows = input_sources.describe(input_root, recorded, table) if recorded else []

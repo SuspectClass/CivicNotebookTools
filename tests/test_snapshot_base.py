@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from notebook_project import snapshot_base
-from notebook_project.snapshot_base import (
+from civic_notebook_tools.snapshot import base as snapshot_base
+from civic_notebook_tools.snapshot.base import (
     SnapshotBase,
     RESERVED_CAPTURE_NAMES, check_report_ids, describe_input_changes, parse_snapshot_settings, relative_name)
 
@@ -14,7 +14,7 @@ from notebook_project.snapshot_base import (
 def test_snapshot_base_imports_only_the_copied_runner_from_this_package():
     tree = ast.parse(Path(snapshot_base.__file__).read_text())
     package_imports = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level}
-    assert package_imports == {"baseline_runner"}
+    assert package_imports == {"runner", "provenance.git_provenance"}
 
 
 def test_settings_default_to_ordered_pixels_and_no_cleanup():
@@ -103,7 +103,7 @@ def test_report_driven_defaults_can_be_adjusted_with_small_hooks(tmp_path):
 
 
 def test_a_new_capture_needs_every_required_export_but_an_existing_one_only_those_it_recorded():
-    from notebook_project.baseline_runner import exports_to_check
+    from civic_notebook_tools.snapshot.runner import exports_to_check
     record = {"artifact_sha256": {"exports/a.tsv": "x", "notebooks/n.ipynb": "y"}}
     assert exports_to_check(record, ("a.tsv", "b.tsv"), True) == ("a.tsv", "b.tsv")
     assert exports_to_check(record, ("a.tsv", "b.tsv"), False) == ("a.tsv",)

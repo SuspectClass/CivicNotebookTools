@@ -1,7 +1,8 @@
 """Project-independent snapshot behavior on top of the copied BaselineRunner.
 
-A project subclasses SnapshotBase in its own snapshot_adapter.py, reads its own
-configuration, and supplies the project-specific parts listed on the class. The project/ config and
+A project whose reports are in the registry subclasses `adapter.RegistrySnapshotAdapter`. Another
+project subclasses SnapshotBase, reads its own configuration, and supplies the parts listed on
+the class. The project/ config and
 lockfile layout, verification, the comparison-policy check, input-drift
 reporting and the review warning live here, so a project with its own config format
 does not have to rewrite them.
@@ -15,8 +16,9 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 
-from .baseline_runner import BaselineRunner, _normalized_member, exports_to_check, matches_ignore_patterns  # not imported from ignore_patterns: this module imports only the runner and git_provenance (tests/test_snapshot_base.py)
-from civic_notebook_tools.provenance.git_provenance import git_state as read_git_state, warn_if_unclean
+from ..provenance.git_provenance import git_state as read_git_state, warn_if_unclean
+# matches_ignore_patterns comes through the runner: this module imports only the runner and git_provenance.
+from .runner import BaselineRunner, _normalized_member, exports_to_check, matches_ignore_patterns
 
 
 # --- Names inside a capture ---------------------------------------------------------
@@ -48,7 +50,7 @@ KNOWN_FORMATS = frozenset({FORMAT_PROJECT_DIR, FORMAT_SAVED_DIR, FORMAT_PRESERVE
 # We write that file into the capture (JUPYTER_DIR) and point JUPYTER_PATH at it
 # (https://docs.jupyter.org/en/latest/use/jupyter-directories.html), so nothing is
 # installed globally and the capture records the interpreter and environment it ran with.
-KERNEL_MODULE = "notebook_project.kernel"  # entry point of the network-guarded kernel
+KERNEL_MODULE = "civic_notebook_tools.snapshot.kernel"  # entry point of the network-guarded kernel
 KERNEL_DISPLAY_NAME = "Snapshot project environment"
 KERNEL_LANGUAGE = "python"
 KERNEL_ENVIRONMENT = {
@@ -263,12 +265,16 @@ class SnapshotBase(BaselineRunner):
                 settings[label]["environment"] = environment
         return settings
 
+    def report_files_for(self, report):
+        """The files every run of `report` writes. Override when a project names them itself."""
+        return report.report_files
+
     @property
     def required_exports(self):
-        return tuple(dict.fromkeys(name for report in self.reports for name in report.report_files))
+        return tuple(dict.fromkeys(name for report in self.reports for name in self.report_files_for(report)))
 
     def required_exports_for_run(self, label):
-        return tuple(self.members[label][0].report_files)
+        return tuple(self.report_files_for(self.members[label][0]))
 
     @property
     def self_test_report(self):

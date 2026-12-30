@@ -27,7 +27,7 @@ from zipfile import ZipFile, is_zipfile
 import papermill as pm
 import jupytext
 
-from civic_notebook_tools.project.ignore_patterns import matches_ignore_patterns
+from ..project.ignore_patterns import matches_ignore_patterns
 
 
 # Package part -> field name -> XML tag. Differences confined to these fields are

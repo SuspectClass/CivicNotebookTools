@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from notebook_project.snapshot_adapter import SnapshotAdapter
+from snapshot_project import SnapshotAdapter
 
 
 class LocalRunner(SnapshotAdapter):

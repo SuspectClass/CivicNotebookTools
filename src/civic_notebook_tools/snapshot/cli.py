@@ -9,10 +9,13 @@ import sys
 import uuid
 import webbrowser
 
-from .snapshot_adapter import SnapshotAdapter
-from .snapshot_base import describe_input_changes
+from ..commands.command_line import CommandGroup
+from .adapter import RegistrySnapshotAdapter
+from .base import describe_input_changes
 from .temporary import unusable_tmpdir
 
+
+DESCRIPTION = __doc__
 
 # Long help text lives here: `snapshot help [command]` is the command reference.
 SUMMARIES = {
@@ -86,131 +89,215 @@ Operations hold .operation-lock in the snapshot directory; if a process died, in
 removing it by hand. Snapshots are immutable by convention: back them up."""
 
 
-def parser_and_commands():
-    parser = argparse.ArgumentParser(prog="snapshot", description=__doc__, epilog=EPILOG,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--project-root", type=Path, default=Path.cwd())
-    parser.add_argument("--config", default="config/reports.toml")
-    parser.add_argument("--kernel-name", help="Jupyter kernel (default: $SNAPSHOT_KERNEL, else the snapshot kernel)")
-    commands = parser.add_subparsers(dest="command")
-    parsers = {}
-    for name, summary in SUMMARIES.items():
-        description = summary + ("\n\n" + DETAILS[name] if name in DETAILS else "")
-        sub = commands.add_parser(name, help=summary, description=description,
-                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-        parsers[name] = sub
-        if name in {"capture", "repeat", "verify", "accept"}:
-            sub.add_argument("path", nargs="?", type=Path)
-        if name in {"capture", "repeat"}:
-            sub.add_argument("--report", help="Only this report")
-            sub.add_argument("--no-git", action="store_true",
-                             help="Do not record Git provenance (for a broken Git); input hashes are still recorded")
-        if name == "repeat":
-            sub.add_argument("--baseline", type=Path, help="Compare against this snapshot instead of accepted")
-        if name == "compare":
-            sub.add_argument("--report", help="Compare only this report")
-            sub.add_argument("paths", nargs="*", type=Path, metavar="BASELINE CANDIDATE")
-        if name == "compare":
-            sub.add_argument("--output", type=Path, help="Write the HTML review here instead of beside the candidate")
-        if name in {"compare", "repeat"}:
-            sub.add_argument("--open", action="store_true", help="Open the generated HTML review in your browser")
-        if name in {"capture", "repeat"}:
-            sub.add_argument("--cleanup", action=argparse.BooleanOptionalAction, default=None,
-                             help="Delete older captures after a successful capture "
-                                  "(default: [snapshot.cleanup] enabled, else off)")
-        if name in {"capture", "repeat", "cleanup"}:
-            sub.add_argument("--keep-newest", "--keep", type=int, dest="keep_newest", metavar="N",
-                             help="Newest captures to keep (default: [snapshot.cleanup] keep_newest, else 5)")
-        if name == "cleanup":
-            group = sub.add_mutually_exclusive_group()
-            group.add_argument("--apply", action="store_true")
-            group.add_argument("--dry-run", action="store_true", help="Default: preview only")
-        if name == "help":
-            sub.add_argument("topic", nargs="?")
-    return parser, parsers
+class SnapshotCommands(CommandGroup):
+    """The `snapshot` commands.
 
+    Set `adapter_class` to the project's adapter. For each command there is a method of the same
+    name that does it, and a `configure_<name>` method that adds its arguments; override either,
+    calling ``super()``.
+    """
 
-def main(argv=None):
-    parser, commands = parser_and_commands()
-    args = parser.parse_args(argv)
-    if problem := unusable_tmpdir():
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
-    if args.command in {None, "help"}:
-        topic = getattr(args, "topic", None)
-        if topic and topic not in commands:
-            parser.error(f"Unknown command: {topic}")
-        (commands[topic] if topic else parser).print_help()
-        return 0
-    if args.command == "compare" and len(args.paths) not in {0, 2}:
-        commands["compare"].error("Supply either no paths or BASELINE CANDIDATE")
-    try:
-        root = args.project_root.resolve()
-        adapter = SnapshotAdapter(root, args.config, getattr(args, "report", None))
-        adapter.skip_git = getattr(args, "no_git", False)
-        storage = adapter.baseline_root
-        def resolve(path, alias):
-            selected = storage / str(path) if path is not None and str(path) in {"latest", "accepted"} else root / path if path is not None else storage / alias
-            if not selected.exists():
-                raise FileNotFoundError(f"Snapshot not found: {selected}. Capture first; accept a reviewed snapshot before comparing.")
-            return selected.resolve()
-        if args.command == "verify":
-            result = adapter.verify(resolve(args.path, "latest"))
-        elif args.command == "compare":
-            left = resolve(args.paths[0], "accepted") if args.paths else resolve(None, "accepted")
-            right = resolve(args.paths[1], "latest") if args.paths else resolve(None, "latest")
-            result = compare_and_review(adapter, left, right, args.output, only=args.report)
-        else:
-            with adapter.operation():
-                if args.command == "accept":
-                    result = adapter.accept(resolve(args.path, "latest"))
-                elif args.command == "cleanup":
-                    keep = args.keep_newest if args.keep_newest is not None else adapter.cleanup_keep
-                    result = adapter.cleanup(dry_run=not args.apply, keep=keep)
-                else:
-                    cleanup = adapter.cleanup_enabled if args.cleanup is None else args.cleanup
-                    if args.keep_newest is not None and not cleanup:
-                        raise ValueError("--keep-newest needs cleanup turned on: pass --cleanup or enable it in [snapshot.cleanup]")
-                    baseline = resolve(args.baseline, "accepted") if args.command == "repeat" else None
-                    if baseline is not None:
-                        adapter.verify(baseline)  # Fail before execution if accepted evidence is invalid.
-                    destination = root / args.path if args.path else storage / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
-                    for report in adapter.reports:
-                        inputs = (root / report.input_root).resolve()
-                        # A project inside its input root (the input root is a strict ancestor) may keep
-                        # snapshots in its own folders; a project that is its input root may not.
-                        inside_project = inputs != root.resolve() and root.resolve().is_relative_to(inputs) and destination.resolve().is_relative_to(root.resolve())
-                        if (destination.resolve() == inputs or destination.resolve().is_relative_to(inputs)) and not inside_project:
-                            raise ValueError("Snapshot destination must be outside every input root")
-                    kernel = args.kernel_name or os.environ.get(adapter.kernel_env_var) or adapter.default_kernel_name
-                    adapter.capture(destination, kernel)
-                    adapter._set_link("latest", destination)
-                    if baseline is None:
-                        result = {"snapshot": str(destination.resolve()), "latest": str(storage / "latest")}
-                    else:
-                        result = compare_and_review(adapter, baseline, destination, only=args.report)
-                    if cleanup:
-                        keep = args.keep_newest if args.keep_newest is not None else adapter.cleanup_keep
-                        # Only after a complete capture; anything named on the command
-                        # line (the destination and --baseline) is never removed.
-                        named = tuple(p for p in (destination, baseline) if p is not None)
-                        try:
-                            result["cleanup"] = adapter.cleanup(dry_run=False, keep=keep, protect=named)
-                        except (OSError, ValueError, RuntimeError, KeyError) as error:
-                            result["cleanup"] = {"error": f"{type(error).__name__}: {error}", "removed": []}
-        print(json.dumps(result, indent=2))
-        warning = input_warning(args.command, result)
-        if warning:
-            print(warning, file=sys.stderr)
-        if result.get("cleanup", {}).get("error"):
-            print("Cleanup failed; nothing was deleted. The capture itself completed.", file=sys.stderr)
+    name = "snapshot"
+    summary = "Capture, review and accept report snapshots."
+    description = DESCRIPTION
+    epilog = EPILOG
+    summaries = SUMMARIES
+    details = DETAILS
+    adapter_class = RegistrySnapshotAdapter  # anything built as (root, config, report)
+
+    # -- Arguments ----------------------------------------------------------------------------
+
+    def configure(self, parser):
+        parser.add_argument("--project-root", type=Path, default=Path.cwd())
+        parser.add_argument("--config", default="config/reports.toml")
+        parser.add_argument("--kernel-name", help="Jupyter kernel (default: $SNAPSHOT_KERNEL, else the snapshot kernel)")
+        commands = parser.add_subparsers(dest="command")
+        self._parser, self._parsers = parser, {}
+        for name, summary in self.summaries.items():
+            description = summary + ("\n\n" + self.details[name] if name in self.details else "")
+            sub = commands.add_parser(name, help=summary, description=description,
+                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+            self._parsers[name] = sub
+            getattr(self, f"configure_{name}")(sub)
+
+    def configure_capture(self, parser):
+        self.add_path(parser)
+        self.add_capture_options(parser)
+        self.add_retention_options(parser)
+
+    def configure_repeat(self, parser):
+        self.add_path(parser)
+        self.add_capture_options(parser)
+        parser.add_argument("--baseline", type=Path, help="Compare against this snapshot instead of accepted")
+        self.add_open(parser)
+        self.add_retention_options(parser)
+
+    def configure_verify(self, parser):
+        self.add_path(parser)
+
+    def configure_accept(self, parser):
+        self.add_path(parser)
+
+    def configure_compare(self, parser):
+        parser.add_argument("--report", help="Compare only this report")
+        parser.add_argument("paths", nargs="*", type=Path, metavar="BASELINE CANDIDATE")
+        parser.add_argument("--output", type=Path, help="Write the HTML review here instead of beside the candidate")
+        self.add_open(parser)
+
+    def configure_cleanup(self, parser):
+        self.add_keep_newest(parser)
+        group = parser.add_mutually_exclusive_group()
+        group.add_argument("--apply", action="store_true")
+        group.add_argument("--dry-run", action="store_true", help="Default: preview only")
+
+    def configure_help(self, parser):
+        parser.add_argument("topic", nargs="?")
+
+    def add_path(self, parser):
+        parser.add_argument("path", nargs="?", type=Path)
+
+    def add_open(self, parser):
+        parser.add_argument("--open", action="store_true", help="Open the generated HTML review in your browser")
+
+    def add_capture_options(self, parser):
+        parser.add_argument("--report", help="Only this report")
+        parser.add_argument("--no-git", action="store_true",
+                            help="Do not record Git provenance (for a broken Git); input hashes are still recorded")
+
+    def add_retention_options(self, parser):
+        parser.add_argument("--cleanup", action=argparse.BooleanOptionalAction, default=None,
+                            help="Delete older captures after a successful capture "
+                                 "(default: [snapshot.cleanup] enabled, else off)")
+        self.add_keep_newest(parser)
+
+    def add_keep_newest(self, parser):
+        parser.add_argument("--keep-newest", "--keep", type=int, dest="keep_newest", metavar="N",
+                            help="Newest captures to keep (default: [snapshot.cleanup] keep_newest, else 5)")
+
+    # -- Running ------------------------------------------------------------------------------
+
+    def run(self, args):
+        if problem := unusable_tmpdir():
+            print(f"error: {problem}", file=sys.stderr)
             return 2
-        if getattr(args, "open", False) and result.get("html"):
-            webbrowser.open_new_tab(Path(result["html"]["html"]).as_uri())
-        return 0 if result.get("equal", True) else 1
-    except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.CalledProcessError) as error:
-        print(f"{type(error).__name__}: {error}", file=sys.stderr)
-        return 2
+        if args.command in {None, "help"}:
+            return self.help(args)
+        if args.command == "compare" and len(args.paths) not in {0, 2}:
+            self._parsers["compare"].error("Supply either no paths or BASELINE CANDIDATE")
+        try:
+            result = getattr(self, args.command)(self.make_adapter(args), args)
+            print(json.dumps(result, indent=2))
+            warning = input_warning(args.command, result)
+            if warning:
+                print(warning, file=sys.stderr)
+            if result.get("cleanup", {}).get("error"):
+                print("Cleanup failed; nothing was deleted. The capture itself completed.", file=sys.stderr)
+                return 2
+            if getattr(args, "open", False) and result.get("html"):
+                webbrowser.open_new_tab(Path(result["html"]["html"]).as_uri())
+            return 0 if result.get("equal", True) else 1
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+            print(f"{type(error).__name__}: {error}", file=sys.stderr)
+            return 2
+
+    def make_adapter(self, args):
+        adapter = self.adapter_class(args.project_root.resolve(), args.config, getattr(args, "report", None))
+        adapter.skip_git = getattr(args, "no_git", False)
+        return adapter
+
+    def resolve(self, adapter, args, path, alias):
+        """A snapshot named on the command line: `latest`, `accepted`, a path, or by default `alias`."""
+        root, storage = args.project_root.resolve(), adapter.baseline_root
+        selected = storage / str(path) if path is not None and str(path) in {"latest", "accepted"} else root / path if path is not None else storage / alias
+        if not selected.exists():
+            raise FileNotFoundError(f"Snapshot not found: {selected}. Capture first; accept a reviewed snapshot before comparing.")
+        return selected.resolve()
+
+    # -- Commands -----------------------------------------------------------------------------
+
+    def help(self, args):
+        topic = getattr(args, "topic", None)
+        if topic and topic not in self._parsers:
+            self._parser.error(f"Unknown command: {topic}")
+        (self._parsers[topic] if topic else self._parser).print_help()
+        return 0
+
+    def verify(self, adapter, args):
+        return adapter.verify(self.resolve(adapter, args, args.path, "latest"))
+
+    def compare(self, adapter, args):
+        left, right = args.paths or (None, None)
+        return self.compare_and_review(adapter, self.resolve(adapter, args, left, "accepted"),
+                                       self.resolve(adapter, args, right, "latest"), args.output, only=args.report)
+
+    def accept(self, adapter, args):
+        with adapter.operation():
+            return adapter.accept(self.resolve(adapter, args, args.path, "latest"))
+
+    def cleanup(self, adapter, args):
+        with adapter.operation():
+            keep = args.keep_newest if args.keep_newest is not None else adapter.cleanup_keep
+            return adapter.cleanup(dry_run=not args.apply, keep=keep)
+
+    def capture(self, adapter, args):
+        return self.run_capture(adapter, args, compare=False)
+
+    def repeat(self, adapter, args):
+        return self.run_capture(adapter, args, compare=True)
+
+    def run_capture(self, adapter, args, *, compare):
+        """Capture, move `latest`, and for `repeat` compare with the baseline."""
+        with adapter.operation():
+            root, storage = args.project_root.resolve(), adapter.baseline_root
+            cleanup = adapter.cleanup_enabled if args.cleanup is None else args.cleanup
+            if args.keep_newest is not None and not cleanup:
+                raise ValueError("--keep-newest needs cleanup turned on: pass --cleanup or enable it in [snapshot.cleanup]")
+            baseline = self.resolve(adapter, args, args.baseline, "accepted") if compare else None
+            if baseline is not None:
+                adapter.verify(baseline)  # Fail before execution if accepted evidence is invalid.
+            destination = root / args.path if args.path else storage / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
+            self.check_destination(adapter, root, destination)
+            kernel = args.kernel_name or os.environ.get(adapter.kernel_env_var) or adapter.default_kernel_name
+            adapter.capture(destination, kernel)
+            adapter._set_link("latest", destination)
+            if baseline is None:
+                result: dict = {"snapshot": str(destination.resolve()), "latest": str(storage / "latest")}
+            else:
+                result = self.compare_and_review(adapter, baseline, destination, only=args.report)
+            if cleanup:
+                keep = args.keep_newest if args.keep_newest is not None else adapter.cleanup_keep
+                # Only after a complete capture; anything named on the command
+                # line (the destination and --baseline) is never removed.
+                named = tuple(p for p in (destination, baseline) if p is not None)
+                try:
+                    result["cleanup"] = adapter.cleanup(dry_run=False, keep=keep, protect=named)
+                except (OSError, ValueError, RuntimeError, KeyError) as error:
+                    result["cleanup"] = {"error": f"{type(error).__name__}: {error}", "removed": []}
+            return result
+
+    def check_destination(self, adapter, root, destination):
+        for report in adapter.reports:
+            inputs = (root / report.input_root).resolve()
+            # A project inside its input root (the input root is a strict ancestor) may keep
+            # snapshots in its own folders; a project that is its input root may not.
+            inside_project = inputs != root.resolve() and root.resolve().is_relative_to(inputs) and destination.resolve().is_relative_to(root.resolve())
+            if (destination.resolve() == inputs or destination.resolve().is_relative_to(inputs)) and not inside_project:
+                raise ValueError("Snapshot destination must be outside every input root")
+
+    def compare_and_review(self, adapter, baseline, candidate, output=None, only=None):
+        result = adapter.compare(baseline, candidate, only=only)
+        accepted = adapter.baseline_root / "accepted"
+        protected = accepted.resolve() if accepted.exists() else None
+        if baseline.resolve() == candidate.resolve() or candidate.resolve() == protected:
+            directory = adapter.baseline_root / "reviews" / uuid.uuid4().hex[:12]
+            directory.mkdir(parents=True)
+        else:
+            directory = candidate
+        output = Path.cwd() / output if output is not None and not output.is_absolute() else output
+        output = output or directory / "review.html"
+        result["html"] = adapter.html_report(baseline, candidate, output, result=result)
+        (directory / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
+        return result
 
 
 def input_warning(command, result):
@@ -235,20 +322,9 @@ def input_warning(command, result):
     return "\n".join([bar, "!! INPUT FILES DIFFER", bar, what[0], *("  - " + line for line in what[1]), "", what[2], bar])
 
 
-def compare_and_review(adapter, baseline, candidate, output=None, only=None):
-    result = adapter.compare(baseline, candidate, only=only)
-    accepted = adapter.baseline_root / "accepted"
-    protected = accepted.resolve() if accepted.exists() else None
-    if baseline.resolve() == candidate.resolve() or candidate.resolve() == protected:
-        directory = adapter.baseline_root / "reviews" / uuid.uuid4().hex[:12]
-        directory.mkdir(parents=True)
-    else:
-        directory = candidate
-    output = Path.cwd() / output if output is not None and not output.is_absolute() else output
-    output = output or directory / "review.html"
-    result["html"] = adapter.html_report(baseline, candidate, output, result=result)
-    (directory / "comparison.json").write_text(json.dumps(result, indent=2) + "\n")
-    return result
+def main(argv=None):
+    """The `snapshot` program with the library's defaults."""
+    return SnapshotCommands().main(argv)
 
 
 if __name__ == "__main__":

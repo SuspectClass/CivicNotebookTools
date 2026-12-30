@@ -5,9 +5,11 @@ import sys
 
 PACKAGE = Path(__file__).parents[1] / "src" / "civic_notebook_tools"
 # module -> the sibling modules it may import
-ALLOWED = {"project": set(), "provenance": {"project"}, "authoring": {"project", "provenance"}}
-TOP_THIRD_PARTY = {"authoring": {"IPython", "matplotlib"}}  # module -> what its extra provides for the whole module
-LAZY_THIRD_PARTY = {"jupytext", "nbformat", "pandas"}  # imported inside a function or for type checking only
+ALLOWED = {"project": set(), "provenance": {"project"}, "authoring": {"project", "provenance"},
+           "commands": set(), "snapshot": {"commands", "project", "provenance"}}
+TOP_THIRD_PARTY = {"authoring": {"IPython", "matplotlib"},
+                   "snapshot": {"ipykernel", "jupytext", "papermill"}}  # module -> what its extra provides for the whole module
+LAZY_THIRD_PARTY = {"jupytext", "nbformat", "pandas", "PIL"}  # imported inside a function or for type checking only
 
 
 def imports(tree):
