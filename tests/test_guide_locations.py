@@ -2,10 +2,10 @@
 
 import pytest
 
-from notebook_project.config import load_report
-from notebook_project.storage import guide
-from notebook_project.storage.base import LocationError
-from tests.test_storage_cli import OFFICIAL, project, with_config  # noqa: F401  (project is a fixture)
+from civic_notebook_tools.storage import guide
+from civic_notebook_tools.storage.base import LocationError
+from storage_project import Registry
+from test_storage_cli import OFFICIAL, project, with_config  # noqa: F401  (project is a fixture)
 
 LOCATIONS = OFFICIAL + '\n[locations.second]\nurl = "../published/second"\nmode = "update"\n'
 
@@ -23,7 +23,7 @@ def test_a_report_names_its_own_guide_location(project):  # noqa: F811
     config = configured(project, "official")
     assert guide.guide_location(config, "demo") == "official"
     assert guide.guide_location(config, "other") is None  # another report has none
-    assert load_report(project, "config/reports.toml", "demo").guide_location == "official"
+    assert Registry(project).report("demo").guide_location == "official"
 
 
 def test_the_local_file_may_change_a_reports_guide_location(project):  # noqa: F811

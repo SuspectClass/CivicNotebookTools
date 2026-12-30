@@ -4,13 +4,13 @@ import json
 
 import pytest
 
-from notebook_project.storage import LocalStorage
-from notebook_project.storage.data import DATA_PUBLICATION, plan_data, publish_data, pull_data
-from notebook_project.storage.data_cli import main
-from notebook_project.storage.base import sha256_hex
-from notebook_project.storage.publication import PublishError
-from tests.test_storage_cli import CONFIG
-from tests.test_storage_publication import make_folder
+from civic_notebook_tools.storage import LocalStorage
+from civic_notebook_tools.storage.data import DATA_PUBLICATION, plan_data, publish_data, pull_data
+from civic_notebook_tools.storage.base import sha256_hex
+from civic_notebook_tools.storage.publication import PublishError
+from storage_project import data as main
+from test_storage_cli import CONFIG
+from test_storage_publication import make_folder
 
 DATA_CONFIG = CONFIG.replace('report = "demo"\n', 'report = "demo"\ndata = "source-data"\n') + """
 [locations.source-data]
@@ -322,7 +322,7 @@ def served(content):
 
 
 def test_pull_downloads_a_link_checked_and_reads_the_rest_from_the_location(project, capsys, tmp_path, monkeypatch):
-    from notebook_project import link_download
+    from civic_notebook_tools.storage import link_download
     link_run(project, tmp_path)
     assert run(project, "push", "--yes") == 0
     opener = served({"https://example.org/b.csv": b"b,2\n"})
@@ -335,7 +335,7 @@ def test_pull_downloads_a_link_checked_and_reads_the_rest_from_the_location(proj
 
 
 def test_a_link_that_serves_other_bytes_leaves_nothing_behind(project, capsys, tmp_path, monkeypatch):
-    from notebook_project import link_download
+    from civic_notebook_tools.storage import link_download
     link_run(project, tmp_path)
     assert run(project, "push", "--yes") == 0
     monkeypatch.setattr(link_download, "open_url", served({"https://example.org/b.csv": b"CHANGED"}))
@@ -345,7 +345,7 @@ def test_a_link_that_serves_other_bytes_leaves_nothing_behind(project, capsys, t
 
 
 def test_pulling_for_a_publication_finds_data_that_includes_a_link(project, capsys, tmp_path, monkeypatch):
-    from notebook_project import link_download
+    from civic_notebook_tools.storage import link_download
     link_run(project, tmp_path)
     assert run(project, "push", "--yes") == 0
     monkeypatch.setattr(link_download, "open_url", served({"https://example.org/b.csv": b"b,2\n"}))

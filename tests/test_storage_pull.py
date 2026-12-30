@@ -2,9 +2,9 @@
 
 import pytest
 
-from notebook_project.storage import LocalStorage, PublishError, publish, rollback
-from notebook_project.storage.pull import pull
-from tests.test_storage_publication import MANIFEST, REPORT, TABLE, Clock, make_folder
+from civic_notebook_tools.storage import LocalStorage, PublishError, publish, rollback
+from civic_notebook_tools.storage.pull import pull
+from test_storage_publication import MANIFEST, REPORT, TABLE, Clock, make_folder
 
 
 @pytest.fixture

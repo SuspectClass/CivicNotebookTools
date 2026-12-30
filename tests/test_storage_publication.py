@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from notebook_project.storage import (
+from civic_notebook_tools.storage import (
     MANIFEST,
     PUBLICATION,
     InvalidPath,
@@ -18,8 +18,8 @@ from notebook_project.storage import (
     rollback,
     verify,
 )
-from notebook_project.storage.publication import unlisted_files
-from notebook_project.storage.base import sha256_hex
+from civic_notebook_tools.storage.publication import unlisted_files
+from civic_notebook_tools.storage.base import sha256_hex
 
 REPORT, TABLE = "report.md", "tables/a.tsv"
 

@@ -8,10 +8,10 @@ from email.message import Message
 
 import pytest
 
-from notebook_project.storage import cli, locations
-from notebook_project.storage.bootstrap import REPOSITORY
-from notebook_project.storage.locations import LocationError, load_locations, resolve
-from tests.test_storage_publication import REPORT, TABLE, make_folder
+from civic_notebook_tools.storage import locations
+from civic_notebook_tools.storage.locations import LocationError, load_locations, resolve
+from storage_project import REPOSITORY, publications
+from test_storage_publication import REPORT, TABLE, make_folder
 
 CONFIG = """
 [reports.demo]
@@ -45,7 +45,7 @@ def run(project, *argv):
     """A command that names no location says which report it means; `official` declares it."""
     names = {"--from", "--report"} if "pull" in argv else {"--to", "--from", "--at", "--report"}  # pull's --to is a folder
     report = [] if names & set(argv) else ["--report", "demo"]
-    return cli.main(["--project-root", str(project), *report, *argv])
+    return publications(["--project-root", str(project), *report, *argv])
 
 
 def test_push_by_report_then_pull_it_back(project, capsys, tmp_path):
@@ -215,7 +215,7 @@ def test_resolving_a_location(project):
 
 @pytest.mark.parametrize("argv", [["push"], ["list"], [], ["verify"], ["lock"], ["rollback", "v1"]])
 def test_no_location_is_picked_for_a_command_that_names_none(project, capsys, tmp_path, argv):
-    assert cli.main(["--project-root", str(project), *argv]) == 1
+    assert publications(["--project-root", str(project), *argv]) == 1
     assert "Which location?" in capsys.readouterr().err
     assert not (tmp_path / "published").exists()
 
@@ -313,8 +313,8 @@ def not_found(request):
 
 def test_a_push_prints_the_one_line_that_reproduces_it_and_writes_no_script_beside_it(
         project, capsys, tmp_path, monkeypatch):
-    monkeypatch.setattr("notebook_project.storage.cli.head_commit", lambda code_dir: "c0ffee1")
-    monkeypatch.setattr("notebook_project.storage.preflight.open_url", readable)
+    monkeypatch.setattr("civic_notebook_tools.storage.cli.head_commit", lambda code_dir: "c0ffee1")
+    monkeypatch.setattr("civic_notebook_tools.storage.preflight.open_url", readable)
     assert run(project, "push") == 0
     out = capsys.readouterr().out
     published = tmp_path / "published" / "official"
@@ -333,8 +333,8 @@ def test_a_push_without_a_git_checkout_prints_no_line(project, capsys):
 
 def test_a_push_warns_last_about_what_would_stop_the_one_line_working_for_others(
         project, capsys, tmp_path, monkeypatch):
-    monkeypatch.setattr("notebook_project.storage.cli.head_commit", lambda code_dir: "c0ffee1")
-    monkeypatch.setattr("notebook_project.storage.preflight.open_url", not_found)
+    monkeypatch.setattr("civic_notebook_tools.storage.cli.head_commit", lambda code_dir: "c0ffee1")
+    monkeypatch.setattr("civic_notebook_tools.storage.preflight.open_url", not_found)
     assert run(project, "push", "--allow-dirty") == 0
     out = capsys.readouterr().out.rstrip().splitlines()
     assert ("Warning:  The script cannot be fetched from GitHub (HTTP 404); the repository must be public "
@@ -342,7 +342,7 @@ def test_a_push_warns_last_about_what_would_stop_the_one_line_working_for_others
     assert out[-1].startswith("Warning:  The run read input files but no data is published")  # the demo has no data
     assert any(line.startswith("  curl -fsSL") for line in out[:-1])
     assert any(line.startswith("Warning:  Commit c0ffee1") for line in out)  # not on a remote branch of this repository
-    monkeypatch.setattr("notebook_project.storage.preflight.open_url", readable)
+    monkeypatch.setattr("civic_notebook_tools.storage.preflight.open_url", readable)
     assert run(project, "push", "--allow-dirty") == 0
     out = capsys.readouterr().out
     assert "(HTTP 404)" not in out and "Warning:  Commit abc123" in out  # the demo run's commit is not here either

@@ -1,11 +1,11 @@
-"""This project's publishing code leaves operating-system files out (the list itself is the library's)."""
+"""Publishing leaves operating-system files out (the list itself is `project.ignore_patterns`)."""
 import json
 from pathlib import Path
 
 from civic_notebook_tools.provenance.run_manifest import file_digest
 from civic_notebook_tools.provenance.seal import produced_files
-from notebook_project.storage.local import LocalStorage
-from notebook_project.storage.publication import plan_folder
+from civic_notebook_tools.storage.local import LocalStorage
+from civic_notebook_tools.storage.publication import plan_folder
 
 
 def make_run(folder: Path) -> None:

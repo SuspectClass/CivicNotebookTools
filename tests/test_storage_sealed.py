@@ -6,9 +6,13 @@ import pytest
 
 from civic_notebook_tools.provenance.input_files import InputFiles
 from civic_notebook_tools.provenance.run_manifest import mark_mixed
-from notebook_project.storage import LocalStorage, PublishError, publish, verify
-from notebook_project.snapshot_adapter import SnapshotAdapter
-from tests.demo_project import CONFIG, LABEL as ON
+from civic_notebook_tools.snapshot.adapter import RegistrySnapshotAdapter
+from civic_notebook_tools.storage import LocalStorage, PublishError, publish, verify
+from storage_project import CONFIG, LABEL as ON, Registry
+
+
+class SnapshotAdapter(RegistrySnapshotAdapter):
+    registry_class = Registry
 
 
 @pytest.fixture

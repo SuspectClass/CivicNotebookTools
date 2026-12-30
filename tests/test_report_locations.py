@@ -1,11 +1,11 @@
 """A location says which report it holds: `publications` reads one from the other and refuses a mismatch."""
 import pytest
 
-from notebook_project.storage.base import LocationError
-from notebook_project.storage.cli import locate
-from notebook_project.storage.locations import Location
-from tests.test_storage_cli import project, run  # noqa: F401  (project is a fixture)
-from tests.test_storage_publication import make_folder
+from civic_notebook_tools.storage.base import LocationError
+from civic_notebook_tools.storage.cli import locate
+from civic_notebook_tools.storage.locations import Location
+from test_storage_cli import project, run  # noqa: F401  (project is a fixture)
+from test_storage_publication import make_folder
 
 LOCATIONS = {
     "demo-test": Location("a", name="demo-test", report="demo"),

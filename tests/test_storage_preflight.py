@@ -5,8 +5,8 @@ import subprocess
 import urllib.error
 from email.message import Message
 
-from notebook_project.storage.cli import reproduce_warnings
-from notebook_project.storage.preflight import (commit_not_pushed, data_differences, head_commit, not_readable_anonymously,
+from civic_notebook_tools.storage.cli import reproduce_warnings
+from civic_notebook_tools.storage.preflight import (commit_not_pushed, data_differences, head_commit, not_readable_anonymously,
                                      script_not_fetchable)
 
 
@@ -66,15 +66,15 @@ def test_a_file_that_comes_back_as_a_web_page_or_an_error_is_not_readable_anonym
 
 def test_the_warnings_for_a_run_say_which_of_its_inputs_the_published_data_lacks(tmp_path):
     from civic_notebook_tools.provenance.run_manifest import MANIFEST_FILE
-    from notebook_project.storage import LocalStorage
-    from notebook_project.storage.data import DATA_PUBLICATION
-    from notebook_project.storage.locations import Location
+    from civic_notebook_tools.storage import LocalStorage
+    from civic_notebook_tools.storage.data import DATA_PUBLICATION
+    from civic_notebook_tools.storage.locations import Location
 
     (tmp_path / MANIFEST_FILE).write_text('{"git": {"commit": ""}, "inputs": {"a.csv": "1", "b.csv": "2"}}')
     store = LocalStorage(tmp_path / "data")
     store.write(DATA_PUBLICATION, b'{"files": [{"path": "a.csv", "sha256": "1"}]}')
     notes = reproduce_warnings(tmp_path, "", (Location(url="x"), store, store.stat(DATA_PUBLICATION)),
-                               tmp_path, opener=lambda request: Page(b"ok", "text/plain"))
+                               tmp_path, opener=lambda request: Page(b"ok", "text/plain"), repository="example/notebook")
     assert notes == ["The published data has no b.csv"]
 
 
@@ -107,7 +107,7 @@ def test_the_warnings_for_a_run_with_inputs_but_no_published_data_say_so(tmp_pat
 
     ok = lambda request: Page(b"ok", "text/plain")  # noqa: E731
     (tmp_path / MANIFEST_FILE).write_text('{"git": {"commit": ""}, "inputs": {"a.csv": "1"}}')
-    notes = reproduce_warnings(tmp_path, "", None, tmp_path, opener=ok)
+    notes = reproduce_warnings(tmp_path, "", None, tmp_path, opener=ok, repository="example/notebook")
     assert len(notes) == 1 and notes[0].startswith("The run read input files but no data is published")
     (tmp_path / MANIFEST_FILE).write_text('{"git": {"commit": ""}, "inputs": {}}')
-    assert reproduce_warnings(tmp_path, "", None, tmp_path, opener=ok) == []
+    assert reproduce_warnings(tmp_path, "", None, tmp_path, opener=ok, repository="example/notebook") == []
