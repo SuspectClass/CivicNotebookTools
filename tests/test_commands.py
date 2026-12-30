@@ -4,10 +4,9 @@ from pathlib import Path
 import pytest
 
 from civic_notebook_tools.commands.command_line import CommandGroup, CommandLine
+from civic_notebook_tools.commands.describe import describe
 from civic_notebook_tools.snapshot.base import SnapshotBase
 from civic_notebook_tools.snapshot.cli import SnapshotCommands
-
-from describe_parser import describe
 
 EXPECTED = Path(__file__).parent / "expected_output" / "snapshot_commands.txt"
 
