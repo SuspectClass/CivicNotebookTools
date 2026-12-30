@@ -1,13 +1,13 @@
 """Google Drive as a place to publish to, for `civic_notebook_tools.storage`.
 
 Importing this package registers it: `gdrive:` and drive.google.com folder locations open with
-`gdrive.GDriveStorage`, and commands print a link to them. A project enables it in the module that
-defines its `PublishingProject`, which everything that publishes imports:
+`gdrive.GDriveStorage`, and commands print a link to them. A project enables it by importing it
+somewhere every command and notebook goes through (its package `__init__` will do), and names itself
+for the messages:
 
     from civic_notebook_tools import gdrive
 
-    PUBLISHING = Publishing()
-    gdrive.enable(PUBLISHING)
+    gdrive.enable(PUBLISHING)    # the project's PublishingProject
 
 and takes the sign-in commands as `commands.GoogleDriveCommands`. The Google libraries (the `gdrive`
 extra) are imported only when a Drive location is used.
