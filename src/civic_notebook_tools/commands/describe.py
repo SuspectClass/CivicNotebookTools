@@ -1,4 +1,10 @@
-"""A command line as text that reads the same on every Python version: its commands and options."""
+"""A command line as text that reads the same on every Python version: its commands and options.
+
+A project keeps this text for its `COMMANDS.parser()` and tests against it, so that a change to what a
+person types, from the project or the library, is seen and reviewed:
+
+    assert describe(COMMANDS.parser(), "tool") == EXPECTED.read_text()
+"""
 import argparse
 
 
@@ -17,7 +23,7 @@ def describe(parser: argparse.ArgumentParser, name: str) -> str:
         if action.metavar is not None:
             parts.append(f"metavar={action.metavar}")
         if action.type is not None:
-            parts.append(f"type={action.type.__name__}")
+            parts.append(f"type={getattr(action.type, '__name__', action.type)}")
         if action.default not in (None, False) and action.dest != "project_root":  # the current folder
             parts.append(f"default={action.default}")
         if action.help:
