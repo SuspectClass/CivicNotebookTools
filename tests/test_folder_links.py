@@ -1,13 +1,15 @@
 """The `Link:` line a command prints for the folder it published to (storage/links.py)."""
 from civic_notebook_tools.storage.base import Storage
+from civic_notebook_tools.gdrive.gdrive import GDriveStorage
 from civic_notebook_tools.storage.links import folder_link
 from civic_notebook_tools.storage.local import LocalStorage
 from test_storage_cli import run
 from test_storage_cli import project  # noqa: F401  (a fixture)
 
 
-def test_a_folder_gets_a_file_url_and_an_unregistered_place_none(tmp_path):
+def test_a_folder_gets_a_file_url_drive_gets_a_folder_url_and_an_unregistered_place_none(tmp_path):
     assert folder_link(LocalStorage(tmp_path / "out folder")) == (tmp_path / "out folder").resolve().as_uri()
+    assert folder_link(GDriveStorage(None, "abc_-123")) == "https://drive.google.com/drive/folders/abc_-123"
 
     class Elsewhere(Storage):  # a future place that has not registered a link
         entries = read = write = delete = lambda self, *args, **kwargs: None

@@ -1,0 +1,9 @@
+tool
+
+tool gdrive-login
+    --write | StoreTrueAction | dest=write | nargs=0 | help=Also allow publishing to Drive (full Drive access instead of read-only)
+    --print-token | StoreTrueAction | dest=print_token | nargs=0 | help=Print a short-lived access token for the saved sign-in instead of signing in (for `GOOGLE_ACCESS_TOKEN` to read a private folder with the reproduce script)
+
+tool gdrive-token
+    --write | StoreTrueAction | dest=write | nargs=0 | help=Also allow publishing to Drive (full Drive access instead of read-only)
+    --print-token | StoreTrueAction | dest=print_token | nargs=0 | default=True | help=Print a short-lived access token for the saved sign-in instead of signing in (for `GOOGLE_ACCESS_TOKEN` to read a private folder with the reproduce script)

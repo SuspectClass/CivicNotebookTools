@@ -5,9 +5,11 @@ import subprocess
 
 import pytest
 
+from civic_notebook_tools.gdrive.gdrive import GDriveStorage
 from civic_notebook_tools.storage import guide, reservations
 from civic_notebook_tools.storage.base import LocationError
-from civic_notebook_tools.storage.publication import PUBLICATION
+from civic_notebook_tools.storage.publication import PUBLICATION, is_reserved
+from test_gdrive import FakeDrive
 from test_guide_publication import name_guide_location
 from test_storage_cli import CONFIG, project, run  # noqa: F401  (project is a fixture)
 from test_storage_publication import make_folder
@@ -99,6 +101,37 @@ def test_a_guide_location_that_makes_snapshots_needs_a_reservation_first(project
     plain.write_text(CONFIG.replace("[reports.demo]\n", '[reports.demo]\nguide_location = "releases"\n'))
     with pytest.raises(LocationError, match="set reservations_file under \\[storage\\]"):
         guide.guide_publication(plain, project, "demo")
+
+
+# -- Google Drive ----------------------------------------------------------------------------------------------------
+
+def test_a_snapshot_on_drive_keeps_the_reserved_address_when_the_folder_is_renamed(project, capsys, tmp_path, monkeypatch):  # noqa: F811
+    drive = FakeDrive()
+    monkeypatch.setattr("civic_notebook_tools.gdrive.gdrive.connect_client", lambda write=False: drive)
+    top = drive.folder("", "snapshots")
+    config = project / "config" / "reports.toml"
+    config.write_text(CONFIG.replace('url = "../published/releases"', f'url = "gdrive:{top}"') + "\n[storage]\n" + STATE)
+    assert run(project, "reserve", "--to", "releases") == 0
+    reference = reference_printed(capsys)
+    placeholder, = [i for i in drive.items.values() if i["name"] == PUBLICATION]
+    assert reference == placeholder["id"]
+    reserved = [i for i in drive.items.values() if i["name"].startswith("reserved-")]
+    reserved_name = reserved[0]["name"]
+    assert len(reserved) == 1 and is_reserved(drive.download_bytes(reference))
+    assert GDriveStorage(drive, top).subfolders() == [reserved_name]
+
+    name_guide_location(config, "releases")
+    assert guide.guide_publication(config, project, "demo") == reference
+
+    assert run(project, "push", "--to", "releases", "--from", str(link(tmp_path, "run", reference))) == 0
+    capsys.readouterr()
+    assert [i["id"] for i in drive.items.values() if i["name"] == PUBLICATION] == [reference]  # the same file
+    assert not is_reserved(drive.download_bytes(reference))
+    folder, = GDriveStorage(drive, top).subfolders()
+    assert folder.startswith("demo-") and reserved_name != folder  # renamed for the snapshot
+    from civic_notebook_tools.storage.locations import load_locations, snapshot_names
+    locations = load_locations(config)
+    assert snapshot_names(locations["releases"], project, "demo") == [folder]
 
 
 @pytest.mark.parametrize("setting, shared", [("../published/reservations.toml", True), ("notes/reservations.toml", False)])
