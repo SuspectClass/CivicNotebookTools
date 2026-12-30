@@ -1,7 +1,7 @@
 """Lock or unlock every file a publication lists, and find the ones that are not locked.
 
-Written for this project (not copied from the template). Only a place that can lock files has `set_locked` and
-`is_locked` (Google Drive does, see storage/gdrive.py); for any other place these report nothing to do.
+Only a place that can lock files has `set_locked` and
+`is_locked` (Google Drive does); for any other place these report nothing to do.
 """
 from collections.abc import Iterable
 

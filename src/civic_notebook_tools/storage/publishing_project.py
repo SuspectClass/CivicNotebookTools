@@ -1,0 +1,65 @@
+"""What the publishing commands need to know about a project, in one object.
+
+    class Project(PublishingProject):
+        registry_class = Registry          # the project's ReportRegistry subclass
+        repository = "owner/name"          # on GitHub, with scripts/bootstrap.sh
+
+    PROJECT = Project()
+    COMMANDS = CommandLine([PublicationCommands(PROJECT), DataCommands(PROJECT)])
+
+A command learns where the project is from `--project-root` and `--config`, so it asks `at` for a
+copy bound to them before using `code_root`, `data_root` or the methods that need them.
+"""
+from __future__ import annotations
+
+import copy
+import os
+from pathlib import Path
+from typing import Self
+
+from ..project.registry import Report, ReportRegistry
+from ..project.worktree import location_base
+from . import guide
+from .publication import GENERATOR
+
+
+class PublishingProject:
+    """A project as its report registry describes it. Override to change any answer."""
+
+    registry_class: type[ReportRegistry] = ReportRegistry
+    repository: str = ""  # `owner/name` on GitHub; without one, a push prints no line to reproduce it from nothing
+    generator: str = GENERATOR  # recorded in each publication.json
+    code_root: Path  # holds the config and notebooks (set by `at`)
+    data_root: Path  # inputs and outputs are measured from it (set by `at`)
+    config: str
+
+    def __init__(self, repository: str | None = None):
+        if repository is not None:
+            self.repository = repository
+
+    def at(self, root: Path, config: str | Path = "config/reports.toml") -> Self:
+        """This project at `root`, reading `config` (relative to it)."""
+        bound = copy.copy(self)
+        bound.code_root = bound.data_root = Path(root).resolve()
+        bound.config = str(config)
+        return bound
+
+    @property
+    def config_path(self) -> Path:
+        return self.code_root / self.config
+
+    def reports(self) -> list[Report]:
+        return self.registry_class(self.code_root, self.config).reports()
+
+    def data_directory(self, report: Report) -> Path:
+        """The folder the report's input files are under."""
+        # Normalized, not resolved: "../data" stays a sibling of the project.
+        return Path(os.path.normpath(location_base(self.data_root, report.input_root) / report.input_root))
+
+    def output_folder(self, report: Report) -> Path:
+        """The folder a run of the report seals its exports into."""
+        return self.registry_class(self.data_root, self.config).output_directory(report)
+
+    def reproduce_section(self, publication: str, ref: str) -> str:
+        """The guide's section for a notebook to write (see `guide.reproduce_section`)."""
+        return guide.reproduce_section(publication, ref, repository=self.repository)

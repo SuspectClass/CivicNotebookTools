@@ -23,10 +23,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from civic_notebook_tools.provenance.run_manifest import file_digest
-from civic_notebook_tools.provenance.unredacted import MARKER, unredacted_inputs
-
-from ..link_download import Opener, download
+from ..provenance.run_manifest import file_digest
+from ..provenance.unredacted import MARKER, unredacted_inputs
+from .link_download import Opener, download
 from .base import Storage, normalize_path, sha256_hex
 from .publication import PublishError, holds, write_files
 

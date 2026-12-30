@@ -26,10 +26,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from civic_notebook_tools.project.ignore_patterns import matches_ignore_patterns
-from civic_notebook_tools.provenance.run_manifest import COMPLETE
-from civic_notebook_tools.provenance.seal import FolderDifferences, absolute_paths, compare_folder
-from civic_notebook_tools.provenance.unredacted import MARKER
+from ..project.ignore_patterns import matches_ignore_patterns
+from ..provenance.run_manifest import COMPLETE
+from ..provenance.seal import FolderDifferences, absolute_paths, compare_folder
+from ..provenance.unredacted import MARKER
 from .base import Entry, Storage, StorageError, Version, normalize_path, sha256_hex
 
 MANIFEST = "manifest.json"
@@ -37,7 +37,7 @@ PUBLICATION = "publication.json"
 BOOTSTRAP = "bootstrap.sh"  # older pushes wrote this beside a publication; it was the tool's, not part of what is published
 SCHEMA = 1
 RESERVED_BYTES = (json.dumps({"schema": 1, "reserved": True}) + "\n").encode("utf-8")  # see `reserve`
-GENERATOR = "notebook_project.storage/1"
+GENERATOR = "civic_notebook_tools.storage/1"  # a project may name its own in `publication.json`
 
 
 class PublishError(StorageError):
@@ -186,7 +186,8 @@ def write_files(storage: Storage, sources: Iterable[tuple[str, Callable[[], byte
 def publish(folder: Path, storage: Storage, *, git_remote: str | None = None, data: dict[str, str] | None = None,
             pin: bool = True, allow_dirty: bool = False, strict: bool = False, allow_unversioned: bool = False,
             now: Callable[[], datetime] = _now, replaces: str | None = None,
-            copies: Iterable[tuple[str, str]] = (), ignore: Collection[str] = ()) -> PublishResult:
+            copies: Iterable[tuple[str, str]] = (), ignore: Collection[str] = (),
+            generator: str = GENERATOR) -> PublishResult:
     """Publish a sealed folder's artifacts and manifest; update a location in place if it has one.
 
     `copies` are (extra name, published file) pairs: the file is also written under the extra name, so a link made to a
@@ -229,7 +230,7 @@ def publish(folder: Path, storage: Storage, *, git_remote: str | None = None, da
                               for extra, source in copies], pin=pin)
         result.copied = [extra for extra, _ in copies]
     publication: dict[str, Any] = {
-        "schema": SCHEMA, "generator": GENERATOR, "git_remote": git_remote,
+        "schema": SCHEMA, "generator": generator, "git_remote": git_remote,
         "manifest_sha256": sha256_hex(plan.manifest_bytes),
         "published_at": now().isoformat(),
         "files": sorted(records, key=lambda r: r["path"]),

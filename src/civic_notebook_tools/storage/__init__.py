@@ -1,4 +1,9 @@
-"""Copy report inputs and outputs to and from named storage hosts, with version history."""
+"""Copy report inputs and outputs to and from named storage hosts, with version history.
+
+A project takes the commands as `cli.PublicationCommands` and `data_cli.DataCommands`, each given one
+`publishing_project.PublishingProject`. Local folders are built in; another host registers itself with
+`locations.register_backend` and `links.folder_link.register`, so this module never imports it.
+"""
 
 from .base import (
     Entry,

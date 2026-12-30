@@ -20,8 +20,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from ..config import location_base
-from civic_notebook_tools.project.ignore_patterns import matches_ignore_patterns
+from ..project.ignore_patterns import matches_ignore_patterns
+from ..project.worktree import location_base
 from .base import (
     VERSIONS_DIR,
     Entry,

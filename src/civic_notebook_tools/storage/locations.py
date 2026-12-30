@@ -26,34 +26,48 @@ from the project root, like the report's `../data`.
 from __future__ import annotations
 
 import json
-import tomllib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
-from ..config import shared_root
-from civic_notebook_tools.provenance.run_manifest import MANIFEST_FILE as MANIFEST
-from . import gdrive, local
+from ..project.local_config import local_overrides, read as _read
+from ..provenance.run_manifest import MANIFEST_FILE as MANIFEST
+from . import local
 from .base import LocationError, Storage
 
-BACKENDS = (gdrive, local)  # the first whose parse_url recognises a url opens it; local folders take plain paths
+__all__ = ["Backend", "Location", "data_location", "finish_reserved", "held_report", "load_locations", "local_overrides",
+           "new_name", "open_for_pull", "open_for_push", "open_reserved", "register_backend", "reserve_snapshot",
+           "resolve", "snapshot_names", "stamp", "storage_setting"]
 
 MODES = ("new", "update")
-LOCAL_OVERRIDES = "reports.local.toml"
 
 
-def local_overrides(config: Path) -> Path:
-    """The untracked overrides beside `config`: a worktree's own, else the main checkout's.
+class Backend(Protocol):
+    """What opens the locations of one storage host; `local` is one, and a module can be one.
 
-    `config` is `<project root>/config/reports.toml`; an untracked file is not copied into a new worktree.
-    """
-    path = config.with_name(LOCAL_OVERRIDES)
-    if path.exists():
-        return path
-    root = config.resolve().parent.parent
-    other = shared_root(root) / path.resolve().relative_to(root)
-    return other if other.exists() else path
+    `ref` is what `parse_url` returned for the location's url. See `local` for what each function does."""
+
+    def parse_url(self, url: str) -> str | None: ...
+    def open_for_push(self, ref: str, mode: str, project_root: Path, new_folder: str) -> tuple[Storage, str]: ...
+    def reserve_folder(self, ref: str, project_root: Path, report_id: str, stamp: str) -> tuple[Storage, str]: ...
+    def open_reserved(self, ref: str, project_root: Path, folder: str) -> tuple[Storage, str]: ...
+    def finish_reserved(self, ref: str, project_root: Path, folder: str, name: str) -> str: ...
+    def snapshot_names(self, ref: str, project_root: Path, report_id: str) -> list[str]: ...
+    def open_snapshot(self, ref: str, project_root: Path, name: str, write: bool = ...) -> tuple[Storage, str]: ...
+    def open_for_pull(self, ref: str, mode: str, project_root: Path, report_id: str,
+                      write: bool = ..., record: str = ...) -> tuple[Storage, str]: ...
+
+
+_BACKENDS: dict[str, Backend] = {}  # url scheme -> the host that opens it; local folders need none
+
+
+def register_backend(backend: Backend, *schemes: str) -> None:
+    """Let `backend` open the locations whose url starts with one of `schemes` (`s3` for `s3:...`).
+
+    Its `parse_url` still decides: a url it returns None for is taken as a local folder if it can be one."""
+    for scheme in schemes:
+        _BACKENDS[scheme] = backend
 
 
 @dataclass(frozen=True)
@@ -76,13 +90,6 @@ class Location:
     def leave_alone(self) -> frozenset[str]:
         """Names in the folder that are not published files: the ignored ones and the copies' extra names."""
         return frozenset(self.ignore) | set(self.copy_names)
-
-
-def _read(path: Path) -> dict[str, Any]:
-    if not path.is_file():
-        return {}
-    with path.open("rb") as stream:
-        return tomllib.load(stream)
 
 
 def _names(location: str, table: dict[str, Any], key: str) -> tuple[str, ...]:
@@ -172,10 +179,11 @@ def new_name(report_id: str, now: datetime | None = None) -> str:
     return f"{report_id}-{stamp(now)}"
 
 
-def _backend(url: str) -> tuple[Any, str]:
+def _backend(url: str) -> tuple[Backend, str]:
     """The storage host that owns `url`, and what it calls the place (a folder path or id)."""
-    for backend in BACKENDS:
-        if (ref := backend.parse_url(url)) is not None:
+    registered = _BACKENDS.get(url.split(":", 1)[0]) if ":" in url else None
+    for backend in (registered, local):
+        if backend is not None and (ref := backend.parse_url(url)) is not None:
             return backend, ref
     raise LocationError(f"Storage host {url.split(':', 1)[0]!r} is not available yet; "
                         "only local folders and Google Drive folders are supported")

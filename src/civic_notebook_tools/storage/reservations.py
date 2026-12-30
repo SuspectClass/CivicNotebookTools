@@ -27,7 +27,7 @@ import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
 
-from ..config import location_base
+from ..project.worktree import location_base
 from .base import LocationError, Storage
 from .locations import storage_setting
 from .publication import PUBLICATION, is_reserved
@@ -73,7 +73,7 @@ def load(path: Path) -> dict[tuple[str, str], Reservation]:
 
 
 def save(path: Path, entries: dict[tuple[str, str], Reservation]) -> None:
-    lines = ["# Snapshot reservations (see notebook_project/storage/reservations.py). Written by `poe publications reserve`.\n"]
+    lines = ["# Snapshot reservations (see civic_notebook_tools/storage/reservations.py). Written by `poe publications reserve`.\n"]
     for (report, location), reservation in sorted(entries.items()):
         lines.append(f"\n[reservations.{json.dumps(report)}.{json.dumps(location)}]\n")
         for field in fields(Reservation):
