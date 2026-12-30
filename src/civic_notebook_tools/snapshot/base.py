@@ -95,6 +95,10 @@ def snapshot_directory(table):
     return value
 
 
+# The [snapshot] keys that decide whether two captures are equal. They mean the same in every
+# checkout, so the untracked local config may not change them.
+COMPARISON_POLICY_KEYS = ("png", "tsv", "ignore_tsv_columns")
+
 DEFAULT_TIMEOUT = 120  # seconds per notebook cell; [snapshot] timeout overrides
 START_TIMEOUT = 60     # seconds to wait for the kernel to start
 

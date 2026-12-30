@@ -7,18 +7,32 @@ checkout's."""
 
 from __future__ import annotations
 
+import os
 import tomllib
 from pathlib import Path
 from typing import Any
 
-from .project_root import shared_file
+from .worktree import shared_root
 
 LOCAL_OVERRIDES = "reports.local.toml"
 
 
-def local_overrides(config: Path) -> Path:
-    """The untracked overrides beside `config`: a worktree's own, else the main checkout's."""
-    return shared_file(config.with_name(LOCAL_OVERRIDES))
+def local_overrides(config: Path, root: Path | None = None) -> Path:
+    """The untracked overrides beside `config`: a worktree's own, else the main checkout's.
+
+    `root` is the project root; by default, `config` is `<root>/config/reports.toml`.
+    """
+    path = config.with_name(LOCAL_OVERRIDES)
+    if path.exists():
+        return path
+    root = (root or config.resolve().parent.parent).resolve()
+    # Git is asked only in a linked worktree, whose `.git` is a file: a broken repository must not
+    # stop a command here, before the command can be told to do without Git.
+    marker = next((folder / ".git" for folder in (root, *root.parents) if (folder / ".git").exists()), None)
+    if not os.environ.get("NOTEBOOK_PROJECT_ROOT") and (marker is None or marker.is_dir()):
+        return path
+    other = shared_root(root) / path.resolve().relative_to(root)
+    return other if other.exists() else path
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -36,11 +50,12 @@ def merged(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def table(config: Path, name: str, tracked: dict[str, Any], *, locked: tuple[str, ...] = ()) -> dict[str, Any]:
+def table(config: Path, name: str, tracked: dict[str, Any], *, root: Path | None = None,
+          locked: tuple[str, ...] = ()) -> dict[str, Any]:
     """The `[name]` table: `tracked` (as read from `config`) with the local file's overrides laid over it.
 
     `locked` keys cannot be overridden locally; naming one there raises ValueError."""
-    local = local_overrides(config)
+    local = local_overrides(config, root)
     override = read(local).get(name, {})
     if refused := sorted(set(override) & set(locked)):
         raise ValueError(f"{local.name} [{name}] cannot set {', '.join(refused)}; set it in {config.name}, "

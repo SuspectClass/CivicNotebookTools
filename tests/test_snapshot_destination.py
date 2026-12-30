@@ -5,6 +5,7 @@ root, stay protected.
 """
 import pytest
 
+from civic_notebook_tools.snapshot.adapter import RegistrySnapshotAdapter
 import snapshot_commands as snapshot_cli
 from snapshot_project import SnapshotAdapter
 
@@ -52,3 +53,13 @@ def test_a_project_that_is_its_own_input_root_stays_protected(tmp_path, captured
     assert _try(code, code / ".snapshots" / "one") == 2
     assert "outside every input root" in capsys.readouterr().err
     assert captured == []
+
+
+def test_the_local_config_overrides_the_snapshot_table(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "reports.toml").write_text("[snapshot]\ndirectory = 'tracked'\n[reports.one]\ntitle = 'One'\nsource = 'n.py'\ninput_root = 'in'\noutput_root = 'out'\n")
+    (tmp_path / "config" / "reports.local.toml").write_text("[snapshot]\ndirectory = 'mine'\n")
+    assert RegistrySnapshotAdapter(tmp_path, read_defaults=False).baseline_root == tmp_path.resolve() / "mine"
+    (tmp_path / "config" / "reports.local.toml").write_text("[snapshot]\npng = 'bytes'\n")
+    with pytest.raises(ValueError, match="cannot set png"):
+        RegistrySnapshotAdapter(tmp_path, read_defaults=False)
