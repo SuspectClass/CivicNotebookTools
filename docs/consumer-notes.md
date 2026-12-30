@@ -25,3 +25,8 @@ These come from reading the code. **Neither project has been migrated or tested.
   `SnapshotCommands.adapter_class`. Its cell timeout is `execution_timeout`; the library's is
   `timeout`.
 - Its manifest will gain `report_contract` and `platform` when it uses `Sealer`.
+
+## Capture folder in tests
+
+`$SNAPSHOT_DIR` overrides `[snapshot] directory`. A project's `tests/conftest.py` should remove it
+(`os.environ.pop("SNAPSHOT_DIR", None)`), or tests run with it set write captures into that folder.

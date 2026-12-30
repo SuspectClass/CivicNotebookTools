@@ -5,6 +5,7 @@ root, stay protected.
 """
 import pytest
 
+from civic_notebook_tools.snapshot.base import snapshot_directory
 import snapshot_commands as snapshot_cli
 from snapshot_project import SnapshotAdapter
 
@@ -52,3 +53,15 @@ def test_a_project_that_is_its_own_input_root_stays_protected(tmp_path, captured
     assert _try(code, code / ".snapshots" / "one") == 2
     assert "outside every input root" in capsys.readouterr().err
     assert captured == []
+
+
+@pytest.mark.parametrize(("named", "expected"), [
+    ("{tmp}/elsewhere", "{tmp}/elsewhere"),
+    ("~/captures", "{home}/captures"),
+    ("../beside", "../beside"),
+    ("", "configured"),
+])
+def test_the_environment_can_say_where_captures_are(tmp_path, monkeypatch, named, expected):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SNAPSHOT_DIR", named.format(tmp=tmp_path))
+    assert snapshot_directory({"directory": "configured"}) == expected.format(tmp=tmp_path, home=tmp_path / "home")

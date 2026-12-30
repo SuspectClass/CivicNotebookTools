@@ -77,8 +77,8 @@ validation. Keeps the newest --keep-newest captures plus the `latest` and `accep
 targets; failed workspaces are retained.""",
 }
 EPILOG = """\
-`latest` and `accepted` are visible links in the snapshot directory (.snapshots/ unless
-[snapshot] directory in config/reports.toml says otherwise); the literal names also
+`latest` and `accepted` are visible links in the snapshot directory ($SNAPSHOT_DIR, else
+[snapshot] directory in config/reports.toml, else .snapshots/); the literal names also
 work as path arguments. Other paths are relative to the project root.
 The kernel is --kernel-name, else $SNAPSHOT_KERNEL, else the project's snapshot
 kernel. Reports are registered once in config/reports.toml; comparison

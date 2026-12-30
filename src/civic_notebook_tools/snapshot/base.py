@@ -84,10 +84,18 @@ def check_report_ids(ids):
 
 
 DEFAULT_SNAPSHOT_DIR = ".snapshots"  # relative to the project root; [snapshot] directory overrides
+# Says where captures are for one shell or one command, over [snapshot] directory.
+SNAPSHOT_DIR_VARIABLE = "SNAPSHOT_DIR"
 
 
 def snapshot_directory(table):
-    """The configured snapshot directory: relative to the project root, and it may leave it."""
+    """The snapshot directory: $SNAPSHOT_DIR if set, else the configured one.
+
+    The configured one is relative to the project root, and may leave it. The variable may also
+    be absolute or start with ``~``: it is one person's, so it need not work in other checkouts.
+    """
+    if named := os.environ.get(SNAPSHOT_DIR_VARIABLE):
+        return os.path.expanduser(named)
     value = table.get("directory", DEFAULT_SNAPSHOT_DIR)
     path = Path(value) if isinstance(value, str) else None
     if path is None or not value or path.is_absolute() or "\\" in value:
