@@ -82,6 +82,11 @@ def test_the_adapter_need_not_read_a_report_registry(tmp_path):
         def __init__(self, root, config, report=None):
             built.append((root, config, report))
 
+        source_inputs = property(lambda self: [])
+
+        def export_report(self, executed, mirror):
+            pass
+
     class Project(SnapshotCommands):
         adapter_class = Own
 
