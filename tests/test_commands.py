@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from civic_notebook_tools.commands.command_line import CommandGroup, CommandLine
+from civic_notebook_tools.snapshot.base import SnapshotBase
 from civic_notebook_tools.snapshot.cli import SnapshotCommands
 
 from describe_parser import describe
@@ -71,3 +72,21 @@ def test_a_project_can_add_an_option_and_change_a_command(tmp_path, capsys):
 
     assert Project().main(["verify", "--quick"]) == 0
     assert '"quick": true' in capsys.readouterr().out
+
+
+def test_the_adapter_need_not_read_a_report_registry(tmp_path):
+    """A project with its own configuration subclasses SnapshotBase directly."""
+    built = []
+
+    class Own(SnapshotBase):
+        def __init__(self, root, config, report=None):
+            built.append((root, config, report))
+
+    class Project(SnapshotCommands):
+        adapter_class = Own
+
+        def verify(self, adapter, args):
+            return {"adapter": type(adapter).__name__}
+
+    assert Project().main(["--project-root", str(tmp_path), "verify"]) == 0
+    assert built == [(tmp_path.resolve(), "config/reports.toml", None)]

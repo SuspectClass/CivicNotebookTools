@@ -11,7 +11,7 @@ import webbrowser
 
 from ..commands.command_line import CommandGroup
 from .adapter import RegistrySnapshotAdapter
-from .base import describe_input_changes
+from .base import SnapshotBase, describe_input_changes
 from .temporary import unusable_tmpdir
 
 
@@ -103,7 +103,7 @@ class SnapshotCommands(CommandGroup):
     epilog = EPILOG
     summaries = SUMMARIES
     details = DETAILS
-    adapter_class = RegistrySnapshotAdapter  # anything built as (root, config, report)
+    adapter_class: type[SnapshotBase] = RegistrySnapshotAdapter  # built as (root, config, report)
 
     # -- Arguments ----------------------------------------------------------------------------
 
