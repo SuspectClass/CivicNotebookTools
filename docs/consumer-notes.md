@@ -8,8 +8,9 @@ These come from reading the code. **Neither project has been migrated or tested.
 
 - Keep the data paths in `config.py`; replace the appended registry code with a `Registry` subclass
   that overrides `check_slug` (upper-case slugs).
-- `project_cli.py` and `project_snapshot.py` swap the adapter class at runtime. That stays until the
-  runner and snapshots move into the library.
+- `project_snapshot.py` swaps the adapter class while the command runs: set
+  `SnapshotCommands.adapter_class` instead, and name the guide files in `report_files_for`.
+  `project_cli.py` swaps it for runs, which stays until the runner moves into the library.
 - The `input_sources` work can use `Sealer.extra_fields`.
 
 **FlockData**
@@ -20,4 +21,7 @@ These come from reading the code. **Neither project has been migrated or tested.
   main checkout, does not run Git, and has `shared_file`. **The library has no equivalent**, so keep
   it for now.
 - Its copies under `template_snapshot/` import `..git_provenance`; change those too.
+- Its snapshot adapter is its own: keep it as a `SnapshotBase` subclass and set it as
+  `SnapshotCommands.adapter_class`. Its cell timeout is `execution_timeout`; the library's is
+  `timeout`.
 - Its manifest will gain `report_contract` and `platform` when it uses `Sealer`.
