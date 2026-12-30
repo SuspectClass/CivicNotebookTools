@@ -15,7 +15,8 @@ from ..provenance import input_sources
 from ..provenance.git_provenance import git_state as read_git_state, warn_if_unclean
 from ..provenance.run_manifest import read_manifest
 from ..provenance.seal import Run, Sealer
-from .base import SnapshotBase, check_report_ids, parse_snapshot_settings, saved_selection, snapshot_directory, snapshot_timeout
+from ..project import local_config
+from .base import COMPARISON_POLICY_KEYS, SnapshotBase, check_report_ids, parse_snapshot_settings, saved_selection, snapshot_directory, snapshot_timeout
 
 
 class RegistrySnapshotAdapter(SnapshotBase):
@@ -32,7 +33,9 @@ class RegistrySnapshotAdapter(SnapshotBase):
         self.config = str(relative_path(config))
         self.selected_report = report
         with (self.root / self.config).open("rb") as stream:
-            settings = tomllib.load(stream).get("snapshot", {})
+            tracked = tomllib.load(stream).get("snapshot", {})
+        settings = local_config.table(self.root / self.config, "snapshot", tracked, root=self.root,
+                                      locked=COMPARISON_POLICY_KEYS)
         self.comparison_policy, self.cleanup_enabled, self.cleanup_keep = parse_snapshot_settings(settings)
         self.snapshot_dir = snapshot_directory(settings)
         self.timeout = snapshot_timeout(settings)

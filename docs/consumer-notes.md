@@ -25,3 +25,9 @@ These come from reading the code. **Neither project has been migrated or tested.
   `SnapshotCommands.adapter_class`. Its cell timeout is `execution_timeout`; the library's is
   `timeout`.
 - Its manifest will gain `report_contract` and `platform` when it uses `Sealer`.
+
+## Personal settings
+
+The untracked `config/reports.local.toml` overrides `[snapshot]` key by key (the registry adapter reads it),
+except `png`, `tsv` and `ignore_tsv_columns`. A worktree without its own copy uses the main checkout's.
+An adapter that subclasses `SnapshotBase` directly gets this from `project.local_config.table`.
