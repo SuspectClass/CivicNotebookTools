@@ -1,8 +1,8 @@
 """Google Drive as a storage host: a folder of files with Drive's revision history.
 
 `GDriveStorage` talks to Drive only through a `GDriveClient` (`gdrive_google.py`), so it is tested
-with an in-memory stand-in for the client, and the Google libraries (the optional `storage` Poetry
-group) are needed only to connect for real.
+with an in-memory stand-in for the client, and the Google libraries (the `gdrive` extra) are needed
+only to connect for real.
 
 In Drive:
 
@@ -20,13 +20,14 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .base import Entry, NothingPublished, NotFound, Storage, StorageError, Version, normalize_path
+from ..storage.base import Entry, NothingPublished, NotFound, Storage, StorageError, Version, normalize_path
 
 if TYPE_CHECKING:
     from .gdrive_google import GDriveClient
 
 FOLDER_CONTENT_TYPE = "application/vnd.google-apps.folder"
 GOOGLE_NATIVE_APP_PREFIX = "application/vnd.google-apps."  # Docs, Sheets, Slides: no bytes to download
+help_repository = ""  # `owner/name` on GitHub whose README the setup help links to (see `enable`)
 LOCK_REASON = "Published: a change makes it differ from its publication.json (poe publications rollback undoes one)"
 _GDRIVE_URL = re.compile(r"gdrive:(?P<id>[A-Za-z0-9_-]+)|https://drive\.google\.com/.*/folders/(?P<web>[A-Za-z0-9_-]+)")
 

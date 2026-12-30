@@ -2,12 +2,12 @@
 
     poe gdrive-login          # once: opens a browser to approve read access to Drive
     poe gdrive-login --write  # to publish to Drive too (needs full Drive access; sign in again)
-    python -m notebook_project.storage.gdrive_google --print-token   # a short-lived access token for the saved sign-in
+    poe gdrive-token          # a short-lived access token for the saved sign-in
 
 Each person supplies their own OAuth client (a "Desktop app" client, downloaded as JSON) at
 `~/.config/notebook-project/google_client.json`; the sign-in token is kept beside it in
-`google_token.json`. Neither is ever inside the repository. The libraries are in the optional
-`storage` Poetry group (`poetry install --with storage`) and are imported only when used.
+`google_token.json`. Neither is ever inside the repository. The libraries are an optional part of
+the project (`poetry install --with storage`) and are imported only when used.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .base import NotFound, StorageAuthError, StorageError
-from .bootstrap import REPOSITORY
+from ..storage.base import NotFound, StorageAuthError, StorageError
+from . import gdrive
 from .gdrive import FOLDER_CONTENT_TYPE
 
 CONFIG_DIR = Path(os.environ.get("NOTEBOOK_PROJECT_CONFIG_DIR", "~/.config/notebook-project")).expanduser()  # one sign-in per person, shared by their projects
@@ -36,12 +36,19 @@ FILE_FIELDS = "id,name,mimeType,size,md5Checksum,sha256Checksum,headRevisionId,c
 REVISION_FIELDS = "id,modifiedTime,size,md5Checksum,keepForever"
 
 
-SETUP_HELP = (
-    "To make one, in Google Cloud Console (https://console.cloud.google.com/): create or choose a project; enable the "
-    "Google Drive API; set up the OAuth consent screen and add yourself as a test user; then Credentials > Create "
-    "credentials > OAuth client ID, type 'Desktop app'; download its JSON. Details: "
-    f"https://github.com/{REPOSITORY}#google-drive"
-)
+def _readme_link(label: str) -> str:
+    """` <label>: <the project's README section>`, or nothing when no project has named a repository."""
+    repository = gdrive.help_repository
+    return f" {label}: https://github.com/{repository}#google-drive" if repository else ""
+
+
+def setup_help() -> str:
+    """How to make an OAuth client."""
+    return (
+        "To make one, in Google Cloud Console (https://console.cloud.google.com/): create or choose a project; enable "
+        "the Google Drive API; set up the OAuth consent screen and add yourself as a test user; then Credentials > "
+        "Create credentials > OAuth client ID, type 'Desktop app'; download its JSON." + _readme_link("Details")
+    )
 
 
 def _libraries() -> None:
@@ -49,8 +56,8 @@ def _libraries() -> None:
         import google_auth_oauthlib  # noqa: F401
         import googleapiclient  # noqa: F401
     except ImportError as error:
-        raise StorageAuthError("Google Drive needs the optional libraries: run `poetry install --with storage`. "
-                               f"Setup steps: https://github.com/{REPOSITORY}#google-drive") from error
+        raise StorageAuthError("Google Drive needs the optional libraries: run `poetry install --with storage`."
+                               + _readme_link("Setup steps")) from error
 
 
 def login(client_file: Path = CLIENT_FILE, token_file: Path = TOKEN_FILE, scopes: list[str] = READ_SCOPES) -> Path:
@@ -58,7 +65,7 @@ def login(client_file: Path = CLIENT_FILE, token_file: Path = TOKEN_FILE, scopes
     _libraries()
     if not client_file.is_file():
         raise StorageAuthError(f"No Google OAuth client at {client_file}. Save a 'Desktop app' OAuth client's JSON "
-                               f"there. {SETUP_HELP}")
+                               f"there. {setup_help()}")
     from google_auth_oauthlib.flow import InstalledAppFlow
 
     credentials = InstalledAppFlow.from_client_secrets_file(str(client_file), scopes).run_local_server(port=0)
@@ -215,15 +222,16 @@ def connect(token_file: Path = TOKEN_FILE, write: bool = False) -> GDriveClient:
     return GDriveClient(build("drive", "v3", credentials=creds, cache_discovery=False))
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="gdrive-login", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--write", action="store_true",
                         help="Also allow publishing to Drive (full Drive access instead of read-only)")
     parser.add_argument("--print-token", action="store_true",
                         help="Print a short-lived access token for the saved sign-in instead of signing in "
                              "(for `GOOGLE_ACCESS_TOKEN` to read a private folder with the reproduce script)")
-    args = parser.parse_args(argv)
+
+
+def run(args: argparse.Namespace) -> int:
+    """Sign in, or print a token, as the parsed arguments ask."""
     try:
         if args.print_token:
             print(credentials().token)
@@ -235,6 +243,13 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Signed in. The token is saved at {token}; "
           + ("read and write access to Drive." if args.write else "read access to Drive only."))
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="gdrive-login", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_arguments(parser)
+    return run(parser.parse_args(argv))
 
 
 if __name__ == "__main__":
