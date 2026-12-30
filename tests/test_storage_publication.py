@@ -190,8 +190,8 @@ def test_a_run_whose_environment_did_not_match_the_lock_is_refused(tmp_path, sto
 
 
 def test_a_run_with_inputs_from_an_unredacted_directory_is_refused(tmp_path, store):
-    folder = make_folder(tmp_path / "c", unredacted_inputs=["novi/a.csv", "novi/b.csv"])
-    with pytest.raises(PublishError, match=r"2 input file\(s\) are under a directory marked \.unredacted, e\.g\. novi/a\.csv"):
+    folder = make_folder(tmp_path / "c", unredacted_inputs=["raw/a.csv", "raw/b.csv"])
+    with pytest.raises(PublishError, match=r"2 input file\(s\) are under a directory marked \.unredacted, e\.g\. raw/a\.csv"):
         publish(folder, store)
     assert paths(store) == []
 

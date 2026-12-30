@@ -36,11 +36,11 @@ def reference_printed(capsys):
 def test_reservations_are_kept_by_report_and_location_and_survive_odd_names(tmp_path):
     path = tmp_path / "state.toml"
     entry = reservations.Reservation(publication='file:///a "b".json', folder="f", url="gdrive:x", reserved_at="t")
-    reservations.save(path, {("novi-analysis", "drive-snapshots"): entry,
+    reservations.save(path, {("yearly-analysis", "drive-snapshots"): entry,
                              ("other", "drive.snapshots"): reservations.Reservation("p", "g", "u", "t", used="n")})
-    assert reservations.load(path)[("novi-analysis", "drive-snapshots")] == entry
+    assert reservations.load(path)[("yearly-analysis", "drive-snapshots")] == entry
     assert reservations.load(path)[("other", "drive.snapshots")].used == "n"
-    assert reservations.find(path, "novi-analysis", "elsewhere") is None and reservations.load(tmp_path / "none") == {}
+    assert reservations.find(path, "yearly-analysis", "elsewhere") is None and reservations.load(tmp_path / "none") == {}
 
 
 def test_reserving_needs_somewhere_to_record_it(project, capsys):  # noqa: F811
