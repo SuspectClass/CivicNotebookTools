@@ -19,6 +19,11 @@ class CommandGroup:
     description: str | None = None
     epilog: str | None = None
 
+    @property
+    def command_names(self) -> tuple[str, ...]:
+        """The top-level commands `add_commands` adds."""
+        return (self.name,)
+
     def configure(self, parser: argparse.ArgumentParser) -> None:
         """Add the group's arguments and subcommands to `parser`."""
         raise NotImplementedError
@@ -40,6 +45,10 @@ class CommandGroup:
         self.configure(parser)
         parser.set_defaults(group=self)
 
+    def run_command(self, command: str, argv: list[str] | None = None) -> int:
+        """Run one of `command_names` as a program of its own. A group with several overrides this."""
+        return self.main(argv)
+
     def main(self, argv: list[str] | None = None) -> int:
         """Run the group as a program of its own, called `name`."""
         parser = argparse.ArgumentParser(prog=self.name, **self.parser_options())
@@ -54,6 +63,9 @@ class CommandLine:
         self.groups = {group.name: group for group in groups}
         if len(self.groups) != len(groups):
             raise ValueError("Two command groups have the same name")
+        self.commands = {command: group for group in groups for command in group.command_names}
+        if len(self.commands) != sum(len(group.command_names) for group in groups):
+            raise ValueError("Two command groups add the same command")
         self.prog, self.description = prog, description
 
     def parser(self) -> argparse.ArgumentParser:
@@ -69,5 +81,6 @@ class CommandLine:
         return group.run(args)
 
     def run_group(self, name: str, argv: list[str] | None = None) -> int:
-        """Run one group as a program of its own, for a script or task named after it."""
-        return self.groups[name].main(argv)
+        """Run one command (a group, or one of a group's several) as a program of its own, for a script or task
+        named after it."""
+        return self.commands[name].run_command(name, argv)

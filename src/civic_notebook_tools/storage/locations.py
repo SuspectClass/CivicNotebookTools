@@ -37,7 +37,7 @@ from . import local
 from .base import LocationError, Storage
 
 __all__ = ["Backend", "Location", "data_location", "finish_reserved", "held_report", "load_locations", "local_overrides",
-           "new_name", "open_for_pull", "open_for_push", "open_reserved", "register_backend", "reserve_snapshot",
+           "new_name", "not_ready", "open_for_pull", "open_for_push", "open_reserved", "register_backend", "reserve_snapshot",
            "resolve", "snapshot_names", "stamp", "storage_setting"]
 
 MODES = ("new", "update")
@@ -187,6 +187,17 @@ def _backend(url: str) -> tuple[Backend, str]:
             return backend, ref
     raise LocationError(f"Storage host {url.split(':', 1)[0]!r} is not available yet; "
                         "only local folders and Google Drive folders are supported")
+
+
+def not_ready(location: Location) -> str | None:
+    """Why the location's host cannot be used yet (no saved sign-in, say), found without contacting it; None if it
+    can, or if there is no telling. A backend that can say defines `not_ready()`."""
+    try:
+        backend, _ = _backend(location.url)
+    except LocationError:  # an unknown host is reported when the location is opened
+        return None
+    check = getattr(backend, "not_ready", None)
+    return check() if check else None
 
 
 def open_for_push(location: Location, project_root: Path, report_id: str,

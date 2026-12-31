@@ -8,7 +8,8 @@ PACKAGE = Path(__file__).parents[1] / "src" / "civic_notebook_tools"
 ALLOWED = {"project": set(), "provenance": {"project"}, "authoring": {"project", "provenance"},
            "commands": set(), "snapshot": {"commands", "project", "provenance"},
            "storage": {"commands", "project", "provenance"},
-           "gdrive": {"commands", "storage"}}
+           "gdrive": {"commands", "storage"},
+           "reproduction": {"commands", "project", "provenance", "snapshot", "storage"}}
 TOP_THIRD_PARTY = {"authoring": {"IPython", "matplotlib"},
                    "snapshot": {"ipykernel", "jupytext", "papermill"}}  # module -> what its extra provides for the whole module
 LAZY_THIRD_PARTY = {"jupytext", "nbformat", "pandas", "PIL"}  # imported inside a function or for type checking only

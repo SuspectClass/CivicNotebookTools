@@ -9,13 +9,14 @@ Tools for reproducible data notebooks. Experimental: interfaces may still change
 | `civic_notebook_tools.commands` | A command line assembled from independent command groups | nothing |
 | `civic_notebook_tools.snapshot` | Capture, review, compare and accept reproducible report snapshots | `commands`, `project`, `provenance` |
 | `civic_notebook_tools.storage` | Publish a run and its input data to named locations, fetch them back, and keep their history | `commands`, `project`, `provenance` |
+| `civic_notebook_tools.reproduction` | Compare a published run with a rerun, rerun it from its code and data, and publish with those checks | `commands`, `project`, `provenance`, `snapshot`, `storage` |
 | `civic_notebook_tools.gdrive` | Google Drive as a place to publish to, and the sign-in commands | `commands`, `storage` |
 | `civic_notebook_tools.authoring` | What a notebook writes into a report: saved outputs, numbered tables, figures, Markdown templates | `project`, `provenance` |
 
 `project`, `provenance` and `storage` use only the standard library. Reading a notebook's parameter defaults
 needs the `runner` extra, and `authoring` needs the `authoring` extra (its table contracts and text
 rendering work without it). `snapshot` needs the `snapshot` extra, and `gdrive` needs the `gdrive`
-extra to connect to Google.
+extra to connect to Google. `reproduction` needs what `snapshot` does.
 
 The `snapshot` command is `SnapshotCommands`, run with a project's `RegistrySnapshotAdapter`:
 
@@ -57,6 +58,23 @@ gdrive.enable(PROJECT)    # the setup help links to the README of PROJECT.reposi
 The `gdrive-login` and `gdrive-token` commands are `GoogleDriveCommands(PROJECT)`, from
 `civic_notebook_tools.gdrive.commands`. Each person's sign-in is kept in `~/.config/notebook-project`
 (`NOTEBOOK_PROJECT_CONFIG_DIR` changes the folder).
+
+The `compare-exports`, `reproduce`, `checkout-run`, `build-and-publish` and `reproduce-published` commands
+are `ReproductionCommands`. The project says how to run and clean a report, since the runner is still its own:
+
+```python
+class Project(PublishingProject):
+    def run_report(self, report_id, *, input_root=None, output_root=None, parameters=None) -> Path: ...
+    def clean_report(self, report_id) -> list[Path]: ...
+
+class ProjectReproduction(ReproductionCommands):
+    adapter_class = ProjectSnapshotAdapter
+
+COMMANDS = CommandLine([..., ProjectReproduction(PROJECT, publications=PUBLICATIONS, data=DATA)])
+COMMANDS.run_group("reproduce", [folder])   # one command on its own, as a task named after it runs it
+```
+
+The hosted reproduce script runs `poetry run poe reproduce <folder>` in a clone, so keep a task of that name.
 
 Moving from copied template files: see the [migration guide](https://github.com/SuspectClass/ScottDataNotebookTemplate/blob/test/library/docs/MIGRATING.md)
 in the template, and [notes on specific projects](docs/consumer-notes.md).
