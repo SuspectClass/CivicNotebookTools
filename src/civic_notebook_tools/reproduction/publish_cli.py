@@ -323,7 +323,7 @@ class Publisher:
 
     def preflight(self, args: argparse.Namespace, report: str, where: str, location: Location) -> int:
         """What can be known to fail before anything is built."""
-        if location.url.startswith("gdrive:") and (why := not_ready(location)):
+        if why := not_ready(location):
             return refuse(why)
         try:  # the push would refuse this too, but only after the exports were deleted and rebuilt
             held = held_report(location, self.root, report)

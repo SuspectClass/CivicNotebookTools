@@ -352,3 +352,11 @@ def test_a_project_can_replace_a_step(project):
 
 def test_the_default_publications_and_data_groups_are_the_librarys():
     assert isinstance(Reproduction(PROJECT).data, DataCommands)
+
+
+@pytest.mark.parametrize("url", ["gdrive:abc123", "https://drive.google.com/drive/folders/abc123"])
+def test_a_missing_drive_sign_in_stops_before_anything_is_built(url, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("civic_notebook_tools.gdrive.gdrive.not_ready", lambda: "sign in first")
+    publisher = publish_cli.Publisher.__new__(publish_cli.Publisher)
+    assert publisher.preflight(None, "demo", "there", SimpleNamespace(url=url)) != 0
+    assert "sign in first" in capsys.readouterr().err
