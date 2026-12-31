@@ -101,3 +101,9 @@ def test_expand_inputs_handles_patterns_and_names_what_is_missing(tmp_path):
     assert expand_inputs(tmp_path, ["*.csv", "a.csv"]) == [tmp_path / "a.csv"]
     with pytest.raises(FileNotFoundError, match="b.csv.*it holds a.csv"):
         expand_inputs(tmp_path, ["b.csv"])
+
+
+def test_a_default_that_is_not_a_literal_is_named(root):
+    (root / "notebooks" / "example.py").write_text('# %% tags=["parameters"]\nYEAR = max(1, 2)\n')
+    with pytest.raises(ValueError, match="must be literals: YEAR"):
+        ReportRegistry(root).notebook_parameters(root / "notebooks" / "example.py")

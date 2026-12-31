@@ -38,8 +38,9 @@ class RegistrySnapshotAdapter(SnapshotBase):
                                       locked=COMPARISON_POLICY_KEYS)
         self.comparison_policy, self.cleanup_enabled, self.cleanup_keep = parse_snapshot_settings(settings)
         self.snapshot_dir = snapshot_directory(settings)
-        self.timeout = snapshot_timeout(settings)
-        registry = self.registry_class(self.root, self.config)
+        if "timeout" in settings:  # else the class's own default
+            self.timeout = snapshot_timeout(settings)
+        registry = self.make_registry()
         reports = registry.reports()
         check_report_ids(r.id for r in reports)
         if report is not None:
@@ -52,6 +53,10 @@ class RegistrySnapshotAdapter(SnapshotBase):
         for r in reports:
             # One run per report. The label's "default" is the shared snapshot code's name for a run.
             self.members[f"{r.id}/default"] = (r, registry.effective_parameters(r) if read_defaults else dict(r.parameters))
+
+    def make_registry(self):
+        """The registry the reports are read from. Override when it needs more than the root and config file."""
+        return self.registry_class(self.root, self.config)
 
     @property
     def baseline_root(self):
@@ -118,7 +123,7 @@ class RegistrySnapshotAdapter(SnapshotBase):
         The report's contents were already checked as they were written, so this only catches a
         notebook that ended without writing it, or wrote something other than the registry declares.
         """
-        report = next(r for r in self.reports if f"{r.id}.ipynb" == executed.name)
+        report = next(r for r in self.reports if self.notebook_name_for(r) == executed.name)
         exports = self.exports_directory(mirror)
         absent = [name for name in self.report_files_for(report)
                   if not (exports / relative_path(name)).is_file() or not (exports / relative_path(name)).stat().st_size]
