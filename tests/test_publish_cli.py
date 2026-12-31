@@ -5,11 +5,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from notebook_project import publish_cli
-from notebook_project.publishing import reproduce_section
-from tests.publication_helpers import make_folder
+from civic_notebook_tools import gdrive  # noqa: F401  (registers Drive locations)
+from civic_notebook_tools.gdrive import gdrive_google
+from civic_notebook_tools.reproduction import publish_cli
+from civic_notebook_tools.storage.data_cli import DataCommands
+from reproduction_project import PROJECT, Reproduction
+from test_storage_publication import make_folder
 
 COMMIT = "a" * 40
+
+
+commands: list = []  # the command group of the current test's project
 
 
 @pytest.fixture
@@ -26,31 +32,48 @@ def project(tmp_path, monkeypatch):
     monkeypatch.setattr(publish_cli, "require_locked_environment", lambda root: None)
     calls, codes = [], {}
 
-    def step(name):
-        def run(argv):
-            calls.append((name, argv))
-            if name == "publications" and "pull" in argv:
+    class Publications:
+        def main(self, argv):
+            calls.append(("publications", argv))
+            if "pull" in argv:
                 pulled = Path(argv[argv.index("--to") + 1])
                 pulled.mkdir(parents=True, exist_ok=True)
                 (pulled / "manifest.json").write_text(json.dumps({"git": {"commit": COMMIT}}))
-            return codes.get(name, 0)
-        return run
+            return codes.get("publications", 0)
 
-    monkeypatch.setattr(publish_cli.cli, "main", step("cli"))
-    monkeypatch.setattr(publish_cli.PUBLICATIONS, "main", step("publications"))
+    class Data:
+        def main(self, argv):
+            calls.append(("data", argv))
+            return codes.get("data", 0)
+
+    class Project(type(PROJECT)):
+        def clean_report(self, report_id):
+            calls.append(("cli", ["clean-exports", "--report", report_id]))
+            if codes.get("cli"):
+                raise ValueError("no")
+            return []
+
+        def run_report(self, report_id, **kwargs):
+            assert kwargs == {}  # as `poe execute`: the report's own settings and folders
+            calls.append(("cli", ["execute", "--report", report_id]))
+            if report_id in codes.get("broken", ()):
+                raise RuntimeError("the notebook failed")
+            return self.output_folder(next(r for r in self.reports() if r.id == report_id))
+
+    commands[:] = [Reproduction(Project(), publications=Publications(), data=Data())]
 
     def fake_reproduce(baseline, **options):
         calls.append(("reproduce", options))
         return codes.get("reproduce", 0)
 
     monkeypatch.setattr(publish_cli.reproduce, "reproduce", fake_reproduce)
-    monkeypatch.setattr(publish_cli, "check_exports", lambda root, config, report, allow_extra: 0)
-    monkeypatch.setattr(publish_cli, "pull_published", lambda location, root, report, destination: False)
+    monkeypatch.setattr(publish_cli.Publisher, "check_exports", lambda self, report, allow_extra: 0)
+    monkeypatch.setattr(publish_cli.Publisher, "pull_published", lambda self, location, report, destination: False)
     return root, calls, codes, state
 
 
 def run(root, command, *args):
-    return publish_cli.main([command, "--project-root", str(root), *args])
+    return commands[0].main([command, "--project-root", str(root), *args])
 
 
 def names(calls):
@@ -84,7 +107,7 @@ def test_skip_build_only_pushes_and_a_dry_run_runs_nothing(project, capsys):
 ])
 def test_problems_are_found_before_anything_is_deleted(project, monkeypatch, capsys, args, text):
     root, calls, _, _ = project
-    monkeypatch.setattr(publish_cli, "google_ready", lambda: False)
+    monkeypatch.setattr(gdrive_google, "TOKEN_FILE", root / "no-token.json")
     assert run(root, "build-and-publish", *args) == 2
     assert calls == [] and text in capsys.readouterr().err
 
@@ -123,24 +146,11 @@ def test_another_commit_is_rerun_with_a_note_and_a_difference_is_kept(project, t
     assert "This checkout was not moved" in capsys.readouterr().err
 
 
-def test_the_guide_has_no_section_without_a_publication():
-    assert reproduce_section("", "reproduce-v1") == ""
-    text = reproduce_section("gdrive:1AbC/publication.json", "reproduce-v1")
-    assert text.startswith("### Reproducibility check")
-    assert "sh -s -- reproduce-v1 'gdrive:1AbC/publication.json'" in text
-
-
 def test_the_input_data_is_published_before_the_report(project, monkeypatch):
     root, calls, codes, _ = project
     config = root / "config" / "reports.toml"
     config.write_text(config.read_text().replace('report = "one"\n', 'report = "one"\ndata = "inputs"\n')
                       + '[locations.inputs]\nurl = "published/inputs"\nmode = "update"\n')
-
-    def data(argv):
-        calls.append(("data", argv))
-        return codes.get("data", 0)
-
-    monkeypatch.setattr(publish_cli.DATA, "main", data)
     assert run(root, "build-and-publish", "--to", "first", "--yes", "--no-check-reproduce") == 0
     assert names(calls) == ["cli", "cli", "data", "publications", "publications"]
     assert calls[2][1][-4:] == ["push", "--to", "inputs", "--yes"]
@@ -156,12 +166,12 @@ def published(project, monkeypatch):
     root, calls, _, _ = project
     found = SimpleNamespace(differences=[], changed=[], answer=True)
 
-    def compare(published, candidate, *, project_root, review):
+    def compare(published, candidate, *, project_root, adapter_class, review):
         calls.append(("compare", []))
         rows = [SimpleNamespace(name=name, same=False) for name in found.changed]
         return SimpleNamespace(differences=found.differences, provenance=rows)
 
-    monkeypatch.setattr(publish_cli, "pull_published", lambda location, root, report, destination: True)
+    monkeypatch.setattr(publish_cli.Publisher, "pull_published", lambda self, location, report, destination: True)
     monkeypatch.setattr(publish_cli, "as_published", lambda folder, destination: destination)
     monkeypatch.setattr(publish_cli, "compare_exports", compare)
     monkeypatch.setattr(publish_cli, "comparison_text", lambda *args, **kwargs: "compared")
@@ -278,18 +288,14 @@ def test_all_does_each_report_that_has_a_guide_location_one_at_a_time(several, c
     (["--all", "--yes"], "--all --skip-report one --no-check-reproduce --yes"),
     (["--report", "one", "--report", "two"], "--report two --no-check-reproduce"),
 ])
-def test_a_failure_says_how_to_continue(several, monkeypatch, capsys, options, command):
-    root, calls, _ = several
-
-    def cli_main(argv):
-        calls.append(("cli", argv))
-        return int("execute" in argv and "two" in argv)
-
-    monkeypatch.setattr(publish_cli.cli, "main", cli_main)
-    assert run(root, "build-and-publish", *options, "--no-check-reproduce") == 1
+def test_a_failure_says_how_to_continue(several, capsys, options, command):
+    root, calls, codes = several
+    codes["broken"] = ["two"]
+    assert run(root, "build-and-publish", *options, "--no-check-reproduce") == 2
     message = capsys.readouterr().err
     assert "Finished: one. Not finished: two." in message
     assert f"poetry run poe build-and-publish {command}\n" in message
+    assert "RuntimeError: the notebook failed" in message
 
 
 @pytest.mark.parametrize("options", [
@@ -312,5 +318,37 @@ def test_reports_sharing_a_data_location_are_warned_about(several, capsys):
     for where in ("first", "second"):
         text = text.replace(f"[locations.{where}]\n", f'[locations.{where}]\ndata = "inputs"\n')
     config.write_text(text + '[locations.inputs]\nurl = "published/inputs"\nmode = "update"\n')
-    publish_cli.warn_shared_data(root, "config/reports.toml", ["one"])
+    publish_cli.Publisher(PROJECT.at(root)).warn_shared_data(["one"])
     assert "one and two publish their input data to the same location, inputs" in capsys.readouterr().err
+
+
+def test_a_build_prints_what_clean_exports_and_execute_printed(project, capsys):
+    root, _, _, _ = project
+    assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce") == 0
+    out = capsys.readouterr().out
+    assert "running: clean-exports\nNothing to remove.\nrunning: execute\n\nRun successful\n" in out
+    assert f"Exports:  {root.resolve() / 'exports' / 'one'}\n" in out
+
+
+def test_a_project_without_a_run_report_is_told_so(project, capsys):
+    root, _, _, _ = project
+    publisher = publish_cli.Publisher(PROJECT.at(root))
+    assert publisher.execute("one") == 2 and publisher.clean_exports("one") == 2
+    assert "does not say how to run a report (run_report)" in capsys.readouterr().err
+
+
+def test_a_project_can_replace_a_step(project):
+    root, calls, _, _ = project
+
+    class Publisher(publish_cli.Publisher):
+        def execute(self, report):
+            calls.append(("own", [report]))
+            return 0
+
+    commands[0].publisher_class = Publisher
+    assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce") == 0
+    assert ("own", ["one"]) in calls
+
+
+def test_the_default_publications_and_data_groups_are_the_librarys():
+    assert isinstance(Reproduction(PROJECT).data, DataCommands)

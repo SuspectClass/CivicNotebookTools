@@ -8,10 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from notebook_project.reproduce import Facts, check_checkout, checkout_run, gather_facts, main, reproduce
 from civic_notebook_tools.provenance.run_manifest import file_digest
+from civic_notebook_tools.reproduction.reproduce import Facts, check_checkout, checkout_run, gather_facts, reproduce
 from civic_notebook_tools.storage.base import StorageError
-from tests.test_compare import make_folder
+from reproduction_project import PROJECT, Reproduction
+from test_compare import make_folder
+
+MODULE = "civic_notebook_tools.reproduction.reproduce"
 
 COMMIT = "a" * 40
 LOCK = "L" * 64
@@ -80,15 +83,15 @@ def rerun_folder(tmp_path, **changes):
 
 
 def test_reproduce_reruns_with_the_runs_settings_and_reports_identical_outputs(pulled, tmp_path, adapter, monkeypatch, capsys):
-    monkeypatch.setattr("notebook_project.reproduce.gather_facts", lambda *_: matching_facts())
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda *_: matching_facts())
     seen = {}
 
-    def fake_run(root, **kwargs):
-        seen.update(kwargs)
+    def fake_run(report_id, **kwargs):
+        seen.update(kwargs, report_id=report_id)
         return rerun_folder(tmp_path)
 
-    assert reproduce(pulled, project_root=adapter.root, adapter=adapter, run=fake_run) == 0
-    assert (seen["config"], seen["report_id"], seen["parameters"]) == ("config/reports.toml", "demo", PARAMETERS)  # the manifest's own
+    assert reproduce(pulled, project=PROJECT.at(adapter.root), adapter=adapter, run=fake_run) == 0
+    assert (seen["report_id"], seen["parameters"]) == ("demo", PARAMETERS)  # the manifest's own
     assert seen["output_root"].parent == Path(tempfile.gettempdir())  # under TMPDIR, not the project
     assert not seen["output_root"].exists() and "input_root" not in seen  # identical: deleted
     output = capsys.readouterr().out
@@ -97,47 +100,74 @@ def test_reproduce_reruns_with_the_runs_settings_and_reports_identical_outputs(p
     assert str(tmp_path / "rerun") not in output  # it is not pointed at once it is deleted
 
 
-def test_reproduce_reports_a_difference_with_exit_status_one(pulled, tmp_path, adapter, monkeypatch, capsys):
-    monkeypatch.setattr("notebook_project.reproduce.gather_facts", lambda *_: matching_facts())
+def test_the_rerun_is_the_projects_run_report_at_the_checkout_with_the_runs_config(pulled, tmp_path, adapter,
+                                                                                   monkeypatch):
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda *_: matching_facts())
+    seen = []
 
-    def fake_run(root, **kwargs):
+    class Project(type(PROJECT)):
+        def run_report(self, report_id, **kwargs):
+            seen.append((self.code_root, self.config, report_id))
+            return rerun_folder(tmp_path)
+
+    assert reproduce(pulled, project=Project().at(adapter.root, "other.toml"), adapter=adapter) == 0
+    assert seen == [(adapter.root, "config/reports.toml", "demo")]
+
+
+def test_without_an_adapter_the_given_class_is_built_for_the_runs_report(pulled, tmp_path, adapter, monkeypatch):
+    built = []
+
+    def facts(adapter, manifest):
+        built.append(adapter)
+        return matching_facts()
+
+    monkeypatch.setattr(f"{MODULE}.gather_facts", facts)
+    assert reproduce(pulled, project=PROJECT.at(adapter.root), adapter_class=type(adapter),
+                     run=lambda report_id, **_: rerun_folder(tmp_path)) == 0
+    assert type(built[0]) is type(adapter) and [r.id for r in built[0].reports] == ["demo"]
+
+
+def test_reproduce_reports_a_difference_with_exit_status_one(pulled, tmp_path, adapter, monkeypatch, capsys):
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda *_: matching_facts())
+
+    def fake_run(report_id, **kwargs):
         return make_folder(tmp_path / "rerun", {"report.md": "a different report", "tables/a.tsv": "a\tb\n1\t2\n"}, run_id="r2")
 
-    assert reproduce(pulled, project_root=adapter.root, adapter=adapter, run=fake_run) == 1
+    assert reproduce(pulled, project=PROJECT.at(adapter.root), adapter=adapter, run=fake_run) == 1
     assert re.search(r"Result: +1 different\s*$", capsys.readouterr().out)
 
 
 def test_reproduce_does_not_run_from_the_wrong_checkout_unless_forced(pulled, tmp_path, adapter, monkeypatch, capsys):
-    monkeypatch.setattr("notebook_project.reproduce.gather_facts", lambda *_: matching_facts(commit="b" * 40))
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda *_: matching_facts(commit="b" * 40))
     calls = []
 
-    def fake_run(root, **kwargs):
+    def fake_run(report_id, **kwargs):
         calls.append(kwargs["parameters"])
         return rerun_folder(tmp_path)
 
-    assert reproduce(pulled, project_root=adapter.root, adapter=adapter, run=fake_run) == 2
+    assert reproduce(pulled, project=PROJECT.at(adapter.root), adapter=adapter, run=fake_run) == 2
     assert calls == []  # nothing was run
     assert "a rerun would prove nothing" in capsys.readouterr().err
-    assert reproduce(pulled, project_root=adapter.root, adapter=adapter, run=fake_run, force=True) == 0
+    assert reproduce(pulled, project=PROJECT.at(adapter.root), adapter=adapter, run=fake_run, force=True) == 0
     assert calls == [PARAMETERS]
     assert "Rerunning anyway (--force)" in capsys.readouterr().err
 
 
 def test_the_command_refuses_a_folder_that_is_not_a_sealed_run(tmp_path, capsys):
     (tmp_path / "plain").mkdir()
-    assert main(["--project-root", str(tmp_path), "run", str(tmp_path / "plain")]) == 2
+    assert Reproduction(PROJECT).run_command("reproduce", ["--project-root", str(tmp_path), str(tmp_path / "plain")]) == 2
     assert "Not a sealed exports folder" in capsys.readouterr().err
 
 
 def test_keep_or_a_difference_leaves_the_rerun_and_says_where(pulled, tmp_path, adapter, monkeypatch, capsys):
-    monkeypatch.setattr("notebook_project.reproduce.gather_facts", lambda *_: matching_facts())
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda *_: matching_facts())
     outputs = []
 
-    def fake_run(root, **kwargs):
+    def fake_run(report_id, **kwargs):
         outputs.append(kwargs["output_root"])
         return rerun_folder(tmp_path / str(len(outputs)))
 
-    assert reproduce(pulled, project_root=adapter.root, adapter=adapter, run=fake_run, keep=True) == 0
+    assert reproduce(pulled, project=PROJECT.at(adapter.root), adapter=adapter, run=fake_run, keep=True) == 0
     assert outputs[0].is_dir() and f"Kept: the rerun {outputs[0]}" in capsys.readouterr().out
 
 
@@ -160,11 +190,11 @@ def pointed(tmp_path, adapter, monkeypatch):
         destination.mkdir(exist_ok=True)
         (destination / "a.csv").write_text("a")
 
-    monkeypatch.setattr("notebook_project.reproduce.fetch_data", fetch)
-    monkeypatch.setattr("notebook_project.reproduce.gather_facts", lambda adapter, manifest: matching_facts(inputs=manifest["inputs"]))
+    monkeypatch.setattr(f"{MODULE}.fetch_data", fetch)
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda adapter, manifest: matching_facts(inputs=manifest["inputs"]))
     seen = {}
 
-    def run(root, **kwargs):
+    def run(report_id, **kwargs):
         seen.update(kwargs)
         return make_folder(tmp_path / "rerun", run_id="r2", git={"commit": COMMIT, "clean": True}, lock_sha256=LOCK, inputs=inputs)
 
@@ -173,7 +203,7 @@ def pointed(tmp_path, adapter, monkeypatch):
 
 def test_the_data_a_publication_names_is_downloaded_read_and_deleted(pointed, adapter):
     baseline, run, downloads, seen = pointed
-    assert reproduce(baseline, project_root=adapter.root, adapter=adapter, run=run) == 0
+    assert reproduce(baseline, project=PROJECT.at(adapter.root), adapter=adapter, run=run) == 0
     ((url, folder),) = downloads
     assert url == "published/data" and seen["input_root"] == folder and not folder.exists()
 
@@ -181,7 +211,7 @@ def test_the_data_a_publication_names_is_downloaded_read_and_deleted(pointed, ad
 def test_an_input_root_is_read_and_nothing_is_downloaded(pointed, adapter):
     baseline, run, downloads, seen = pointed
     mine = adapter.root.parent / "data"
-    assert reproduce(baseline, project_root=adapter.root, adapter=adapter, run=run, input_root=mine) == 0
+    assert reproduce(baseline, project=PROJECT.at(adapter.root), adapter=adapter, run=run, input_root=mine) == 0
     assert downloads == [] and seen["input_root"] == mine and (mine / "a.csv").is_file()
 
 
@@ -191,21 +221,21 @@ def test_a_failed_download_falls_back_to_matching_local_data_only_where_allowed(
     def fail(*_, **__):
         raise StorageError("not signed in")
 
-    monkeypatch.setattr("notebook_project.reproduce.fetch_data", fail)
-    assert reproduce(baseline, project_root=adapter.root, adapter=adapter, run=run, local_fallback=False) == 2
+    monkeypatch.setattr(f"{MODULE}.fetch_data", fail)
+    assert reproduce(baseline, project=PROJECT.at(adapter.root), adapter=adapter, run=run, local_fallback=False) == 2
     assert seen == {} and "Give --input-root" in capsys.readouterr().err
-    assert reproduce(baseline, project_root=adapter.root, adapter=adapter, run=run) == 0
+    assert reproduce(baseline, project=PROJECT.at(adapter.root), adapter=adapter, run=run) == 0
     assert "input_root" not in seen and "not that the publication stands on its own" in capsys.readouterr().err
     seen.clear()
     (adapter.root.parent / "data" / "a.csv").write_text("changed")
-    assert reproduce(baseline, project_root=adapter.root, adapter=adapter, run=run) == 2
+    assert reproduce(baseline, project=PROJECT.at(adapter.root), adapter=adapter, run=run) == 2
     assert seen == {}
 
 
 def test_nothing_is_downloaded_for_a_checkout_that_is_refused(pointed, adapter, monkeypatch):
     baseline, run, downloads, _ = pointed
-    monkeypatch.setattr("notebook_project.reproduce.gather_facts", lambda *_: matching_facts(commit="b" * 40, inputs={}))
-    assert reproduce(baseline, project_root=adapter.root, adapter=adapter, run=run) == 2
+    monkeypatch.setattr(f"{MODULE}.gather_facts", lambda *_: matching_facts(commit="b" * 40, inputs={}))
+    assert reproduce(baseline, project=PROJECT.at(adapter.root), adapter=adapter, run=run) == 2
     assert downloads == []
 
 
@@ -248,7 +278,7 @@ def test_checkout_run_moves_to_the_runs_commit_and_installs_what_is_missing(repo
 def test_checkout_run_checks_the_environment_after_installing(repo, monkeypatch, tmp_path):
     root, _ = repo
     steps = []
-    monkeypatch.setattr("notebook_project.reproduce.require_locked_environment", lambda root: steps.append("check"))
+    monkeypatch.setattr(f"{MODULE}.require_locked_environment", lambda root: steps.append("check"))
     baseline = baseline_at(tmp_path, git(root, "rev-parse", "HEAD"))
     assert checkout_run(baseline, root=root, sync=lambda r: steps.append("sync"),
                         install=lambda r: steps.append("install")) == 0
@@ -262,7 +292,7 @@ def test_checkout_run_syncs_with_a_warning_when_the_environment_disagrees_with_t
     def drifted(root):
         raise RuntimeError("The installed environment does not match poetry.lock:\n  extra 1.0")
 
-    monkeypatch.setattr("notebook_project.reproduce.require_locked_environment", drifted)
+    monkeypatch.setattr(f"{MODULE}.require_locked_environment", drifted)
     installed, synced = [], []
     baseline = baseline_at(tmp_path, git(root, "rev-parse", "HEAD"))
     assert checkout_run(baseline, root=root, sync=synced.append, install=installed.append) == 0

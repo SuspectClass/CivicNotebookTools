@@ -62,7 +62,7 @@ class PublishingProject:
 
     def run_report(self, report_id: str, *, input_root: Path | None = None, output_root: Path | None = None,
                    parameters: dict | None = None) -> Path:
-        """Run the report as a sealed run and return the exports folder it made. Raise if it fails.
+        """Run the report as a sealed run and return the exports folder it made, resolved. Raise if it fails.
 
         Without `output_root` the run replaces the report's own exports (`output_folder`), as `poe execute`
         does; with one, it writes somewhere under that folder. `input_root` is read instead of the report's data

@@ -7,8 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from notebook_project.compare import CompareError, compare_exports, compare_provenance, main, report, report_exports
 from civic_notebook_tools.provenance.run_manifest import write_manifest
+from civic_notebook_tools.reproduction.compare import (CompareError, compare_exports, compare_provenance, report,
+                                                       report_exports)
+from reproduction_project import PROJECT, Reproduction
+
+def main(argv):
+    return Reproduction(PROJECT).run_command("compare-exports", argv)
+
 
 CORE_XML = '<cp:coreProperties xmlns:dcterms="http://purl.org/dc/terms/" xmlns:cp="x"><dcterms:created>{}</dcterms:created></cp:coreProperties>'
 
@@ -125,9 +131,9 @@ def test_the_default_candidate_is_the_reports_own_exports(tmp_path, adapter):
     root = adapter.root
     baseline = make_folder(tmp_path / "pulled")
     with pytest.raises(CompareError, match="Nothing sealed to compare with"):
-        report_exports(root, baseline)
+        report_exports(PROJECT.at(root), baseline)
     own = make_folder(root / "exports" / "demo", run_id="r2")
-    assert report_exports(root, baseline) == own.resolve()
+    assert report_exports(PROJECT.at(root), baseline) == own.resolve()
 
 
 def test_the_command_exits_zero_when_identical_and_one_when_not(tmp_path, capsys, adapter):
