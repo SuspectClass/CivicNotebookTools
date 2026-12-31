@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from civic_notebook_tools.provenance.input_files import InputFiles
-from civic_notebook_tools.provenance.run_manifest import RUN, SCHEMA_VERSION, read_manifest
+from civic_notebook_tools.provenance.run_manifest import MANIFEST_FILE, RUN, SCHEMA_VERSION, commit_summary, read_manifest
 from civic_notebook_tools.runner import runner
 from civic_notebook_tools.snapshot import runner as baseline_runner
 from runner_project import Adapter, DemoRunner, make_runner_project
@@ -308,3 +308,12 @@ def test_a_copied_notebook_with_another_reports_defaults_is_refused(root, cell, 
         return
     with pytest.raises(ValueError, match=message):
         runner_.check_notebook(report)
+
+
+def test_a_runs_commit_and_whether_the_tree_was_clean_are_summarised(tmp_path):
+    (tmp_path / MANIFEST_FILE).write_text('{"git": {"commit": "b7e47ac1234", "clean": true}}')
+    assert commit_summary(tmp_path) == "b7e47ac (clean)"
+    (tmp_path / MANIFEST_FILE).write_text('{"git": {"commit": "b7e47ac1234", "clean": false}}')
+    assert commit_summary(tmp_path) == "b7e47ac (unclean)"
+    (tmp_path / MANIFEST_FILE).write_text("{}")
+    assert commit_summary(tmp_path) is None
