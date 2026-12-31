@@ -109,7 +109,7 @@ class Runner:
     # -- running ---------------------------------------------------------------------------------
 
     def execute(self, report_id: str, *, input_root: Path | None = None, output_root: Path | None = None,
-                parameters: dict | None = None, timeout: int = 120, skip_git: bool = False,
+                parameters: dict | None = None, timeout: int | None = None, skip_git: bool = False,
                 check_lock: bool = True) -> Path:
         """Run one report and write its outputs to ``<output_root>/<report id>/``.
 
@@ -123,7 +123,8 @@ class Runner:
         files are then from an earlier run, or part old and part new).
         Provenance describes the state the run started from; nothing re-checks it afterwards.
         Unless ``check_lock`` is false, the run refuses to start when the installed packages
-        differ from ``poetry.lock``.
+        differ from ``poetry.lock``. Without ``timeout``, a cell may run for the adapter's `timeout`, which is
+        ``[snapshot] timeout`` in the config, else the adapter class's own.
         """
         root, config = self.root, self.config
         self.preflight(check_lock=check_lock)
@@ -132,7 +133,7 @@ class Runner:
         location = input_root or report.input_root
         inputs = (location_base(root, location) / location).resolve()
         destination = self.output_directory(report, output_root)
-        if timeout <= 0:
+        if timeout is not None and timeout <= 0:
             raise ValueError("Cell timeout must be positive")
         if inputs.is_relative_to(destination) or (destination.is_relative_to(inputs) and not output_allowed_inside(
                 root, inputs, destination, self.output_directory(report).parent)):
@@ -141,7 +142,9 @@ class Runner:
             raise ValueError("Report config must be inside the project root")
         adapter = self.adapter_class(root, config, report_id)
         adapter.configure_input_dir(inputs)
-        adapter.timeout, adapter.skip_git, adapter.check_lock = timeout, skip_git, check_lock
+        adapter.skip_git, adapter.check_lock = skip_git, check_lock
+        if timeout is not None:  # else the adapter's: the [snapshot] timeout, else the project's default
+            adapter.timeout = timeout
         adapter.log_output = False  # a single run reports progress, not the notebook's printed output
         label = f"{report.id}/default"
         report = adapter.members[label][0]

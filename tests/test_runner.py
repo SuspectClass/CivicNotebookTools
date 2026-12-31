@@ -278,3 +278,16 @@ def test_clean_exports_removes_only_the_report_directories(root, tmp_path):
     assert clean_exports(tmp_path) == []
     with pytest.raises(ValueError, match="Unknown report"):
         clean_exports(tmp_path, report_id="nope")
+
+
+def test_a_cell_gets_the_time_asked_for_else_the_configs_else_the_projects(fake_run, root, monkeypatch):
+    fake_run()
+    monkeypatch.setattr(Adapter, "timeout", 60)  # the project's default
+    fake_run()
+    config = root / "config" / "reports.toml"
+    config.write_text(config.read_text() + "[snapshot]\ntimeout = 90\n")
+    fake_run()
+    fake_run(timeout=30)
+    assert [call["timeout"] for call in fake_run.state["calls"]] == [120, 60, 90, 30]
+    with pytest.raises(ValueError, match="timeout"):
+        fake_run(timeout=0)

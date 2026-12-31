@@ -92,7 +92,8 @@ class RunCommands(CommandGroup):
         parser.add_argument("--no-lock-check", action="store_true",
                             help="Run even if the installed packages differ from poetry.lock")
         parser.add_argument("--parameters", default="{}", help="JSON object of declared non-secret report parameters")
-        parser.add_argument("--timeout", type=int, default=120, help="Seconds a notebook cell may run")
+        parser.add_argument("--timeout", type=int,
+                            help="Seconds a notebook cell may run (default: [snapshot] timeout in the config, else the project's)")
 
     def before_report(self, report_id: str) -> None:
         """Called before each report is run."""

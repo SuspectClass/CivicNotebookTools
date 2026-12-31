@@ -9,7 +9,7 @@ tool execute
     --no-git | StoreTrueAction | dest=no_git | nargs=0 | help=Do not record Git provenance (for a broken Git)
     --no-lock-check | StoreTrueAction | dest=no_lock_check | nargs=0 | help=Run even if the installed packages differ from poetry.lock
     --parameters | StoreAction | dest=parameters | default={} | help=JSON object of declared non-secret report parameters
-    --timeout | StoreAction | dest=timeout | type=int | default=120 | help=Seconds a notebook cell may run
+    --timeout | StoreAction | dest=timeout | type=int | help=Seconds a notebook cell may run (default: [snapshot] timeout in the config, else the project's)
 
 tool clean-exports
     --project-root | StoreAction | dest=project_root | type=Path | help=Project root (default: the current directory)
