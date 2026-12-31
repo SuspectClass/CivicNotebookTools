@@ -101,7 +101,7 @@ class ReproductionCommands(CommandGroup):
                             help="Explicit project root; defaults to the invocation directory")
         parser.add_argument("baseline", type=Path, help="Sealed exports folder to compare against, e.g. a pulled run")
         parser.add_argument("candidate", type=Path, nargs="?",
-                            help="Sealed exports folder to check (default: the report's exports, <output_root>/<report id>)")
+                            help="Sealed exports folder to check (default: the report's own exports folder)")
         parser.add_argument("--review", type=Path, help="Write an HTML review of the differences here")
 
     def run_compare_exports(self, args) -> int:

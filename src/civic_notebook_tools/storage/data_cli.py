@@ -1,9 +1,9 @@
 """`poe data`: publish the report's input data to a location, and fetch it back.
 
-    poe data push --to source-data            # the files the report's inputs match, with a confirmation
+    poe data push --to source-data            # the input files the run's manifest names, with a confirmation
     poe data push --dry-run                   # what would be uploaded; nothing is written
                                               # (inputs the run recorded as `link` are recorded as URLs, not uploaded)
-    poe data pull --from source-data          # into ../data (a new or empty folder), every file checked
+    poe data pull --from source-data          # into the report's data folder (new or empty), every file checked
     poe data pull --for-publication ../pulled/synthetic-voting   # the data that pulled publication was made from
 
 Without --to / --from, the `data` of the location that declares the report is used.
@@ -73,7 +73,7 @@ class DataCommands(CommandGroup):
     def configure_push(self, commands):
         push = commands.add_parser("push", help="Publish the input files a run read")
         push.add_argument("--from", dest="source", type=Path,
-                          help="Sealed export folder of the run (default: the report's exports, <output_root>/<report id>)")
+                          help="Sealed export folder of the run (default: the report's own exports folder)")
         push.add_argument("--to", help="Location name, or a folder (default: the `data` of the report's location)")
         push.add_argument("--yes", action="store_true", help="Do not ask for confirmation")
         push.add_argument("--dry-run", action="store_true",

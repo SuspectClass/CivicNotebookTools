@@ -206,7 +206,7 @@ class PublicationCommands(CommandGroup):
     def configure_push(self, commands):
         push = commands.add_parser("push", help="Publish the sealed exports folder to a location")
         push.add_argument("--from", dest="source", type=Path,
-                          help="Sealed export folder (default: the report's exports, <output_root>/<report id>)")
+                          help="Sealed export folder (default: the report's own exports folder)")
         push.add_argument("--to", help="Location name, or a folder (default: the location that declares --report)")
         push.add_argument("--allow-dirty", action="store_true", help="Publish a run made from an unclean Git tree")
         push.add_argument("--strict", action="store_true", help="Refuse if the folder holds files its manifest does not list")
