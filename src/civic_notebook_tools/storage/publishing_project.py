@@ -67,12 +67,13 @@ class PublishingProject:
         Without `output_root` the run replaces the report's own exports (`output_folder`), as `poe execute`
         does; with one, it writes somewhere under that folder. `input_root` is read instead of the report's data
         folder, and `parameters` are those of the run being repeated. `reproduce` and `build-and-publish` need
-        this; a project implements it with its own runner."""
-        raise NotImplementedError("This project's PublishingProject does not say how to run a report (run_report)")
+        this; a project implements it with its own runner.
 
-    def clean_report(self, report_id: str) -> list[Path]:
-        """Delete the report's exports folder; the folders removed. `build-and-publish` needs this."""
-        raise NotImplementedError("This project's PublishingProject does not say how to clean a report (clean_report)")
+        `build-and-publish` deletes nothing first, so the run that replaces the report's exports must do so only
+        when it succeeds: leave a failed run's folder marked failed (it cannot then be published), remove the
+        files the earlier run made and this one did not, and keep files no run made, marking the folder mixed
+        (`provenance.run_manifest.publish_files` does the removing and keeping)."""
+        raise NotImplementedError("This project's PublishingProject does not say how to run a report (run_report)")
 
     def reproduce_section(self, publication: str, ref: str) -> str:
         """The guide's section for a notebook to write (see `guide.reproduce_section`)."""

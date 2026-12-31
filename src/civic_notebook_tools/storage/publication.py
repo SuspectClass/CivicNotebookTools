@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from ..project.ignore_patterns import matches_ignore_patterns
-from ..provenance.run_manifest import COMPLETE
+from ..provenance.run_manifest import COMPLETE, MIXED
 from ..provenance.seal import FolderDifferences, absolute_paths, compare_folder
 from ..provenance.unredacted import MARKER
 from .base import Entry, Storage, StorageError, Version, normalize_path, sha256_hex
@@ -63,7 +63,9 @@ def check_manifest_publishable(manifest: dict[str, Any], *, allow_dirty: bool = 
     elif manifest.get("status") != COMPLETE:
         reason = manifest.get("mixed_reason") or (manifest.get("failure") or {}).get("message") or ""
         problems.append(f"the folder's status is {manifest.get('status')!r}, not {COMPLETE!r}"
-                        + (f" ({reason})" if reason else "") + "; run the report again")
+                        + (f" ({reason})" if reason else "") + "; "
+                        + ("move any files no run made out of the folder, then " if manifest.get("status") == MIXED else "")
+                        + "run the report again")
     unredacted = manifest.get("unredacted_inputs")
     if unredacted is None:
         problems.append("the manifest predates the unredacted-input check (no unredacted_inputs); seal again")
