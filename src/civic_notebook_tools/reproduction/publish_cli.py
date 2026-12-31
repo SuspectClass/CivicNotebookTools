@@ -44,7 +44,7 @@ from pathlib import Path
 from ..commands import labels
 from ..provenance.git_provenance import git_state
 from ..provenance.lockcheck import require_locked_environment
-from ..provenance.run_manifest import read_manifest
+from ..provenance.run_manifest import commit_summary
 from ..snapshot.adapter import RegistrySnapshotAdapter
 from ..storage import cli as publications_cli
 from ..storage import data_cli
@@ -67,13 +67,6 @@ def refuse(message: str) -> int:
 
 
 RUN_ERRORS = (StorageError, ValueError, OSError, RuntimeError, KeyError, TypeError, subprocess.CalledProcessError)
-
-
-def commit_summary(exports: Path) -> str | None:
-    """The commit a sealed exports folder was made from, and whether the tree was clean, for the closing lines."""
-    git = (read_manifest(exports) or {}).get("git") or {}
-    commit = git.get("commit")
-    return f"{str(commit)[:7]} ({'clean' if git.get('clean') else 'unclean'})" if commit else None
 
 
 def occupied(folder: str | None) -> bool:

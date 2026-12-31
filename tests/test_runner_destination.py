@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from notebook_project import runner
-from notebook_project.runner import execute, output_allowed_inside
+from civic_notebook_tools.runner.runner import output_allowed_inside
+from runner_project import DemoRunner
 
 CONFIG = '''[reports.analysis-fake]
 source = "fake_report.py"
@@ -15,7 +15,6 @@ slug = "analysis-fake"
 title = "Fake report"
 input_root = "{input_root}"
 output_root = "{output_root}"
-required_templates = []
 '''
 
 
@@ -36,12 +35,13 @@ def layout(tmp_path, monkeypatch):
     def stop(*args, **kwargs):
         raise PastTheCheck
 
-    monkeypatch.setattr(runner, "SnapshotAdapter", stop)
+    monkeypatch.setattr(DemoRunner, "adapter_class", type("Stop", (), {
+        "registry_class": DemoRunner.adapter_class.registry_class, "__new__": stop}))
     return data, project
 
 
 def run(project, output_root=None, input_root=None):
-    return execute(project, report_id="analysis-fake", output_root=output_root, input_root=input_root, check_lock=False)
+    return DemoRunner(project).execute("analysis-fake", output_root=output_root, input_root=input_root, check_lock=False)
 
 
 def test_the_configured_output_location_is_allowed_inside_the_input_root(layout):
