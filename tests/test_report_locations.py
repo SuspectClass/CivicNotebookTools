@@ -11,7 +11,8 @@ LOCATIONS = {
     "demo-test": Location("a", name="demo-test", report="demo"),
     "demo-release": Location("b", name="demo-release", report="demo"),
     "other-test": Location("c", name="other-test", report="other"),
-    "shared": Location("d", name="shared"),
+    "snapshots": Location("d", "new", name="snapshots"),
+    "undeclared": Location("e", name="undeclared"),
 }
 
 
@@ -20,8 +21,8 @@ LOCATIONS = {
     ("push", "demo", "demo-test", ("demo", "demo-test")),  # agreeing is fine
     ("verify", "other", None, ("other", "other-test")),  # the one location that declares it
     ("push", "demo", "../rehearsal", ("demo", "../rehearsal")),
-    ("push", "other", "shared", ("other", "shared")),
-    ("push", None, "shared", (None, "shared")),
+    ("push", "other", "snapshots", ("other", "snapshots")),  # a folder per push: nothing to declare
+    ("push", None, "snapshots", (None, "snapshots")),
 ])
 def test_the_report_and_location_fill_each_other_in(command, report, choice, expected):
     assert locate(command, report, choice, LOCATIONS) == expected
@@ -32,6 +33,8 @@ def test_the_report_and_location_fill_each_other_in(command, report, choice, exp
     ("push", "demo", None, "Several locations declare the report 'demo'.*choose one with --to"),
     ("pull", "third", None, "No location declares the report 'third'.*--from"),
     ("push", None, None, "Which location\\? Give --to"),
+    ("push", "demo", "undeclared", r'add report = "demo" to \[locations\.undeclared\]'),
+    ("verify", None, "undeclared", r'add report = "<report id>" to \[locations\.undeclared\]'),
 ])
 def test_a_wrong_missing_or_ambiguous_location_is_refused(command, report, choice, text):
     with pytest.raises(LocationError, match=text):
@@ -67,3 +70,21 @@ def test_a_push_over_another_reports_publication_is_refused(project, capsys, tmp
     assert run(project, "push", "--to", "official", "--replaces", "demo") == 0
     assert run(project, "verify", "--at", "official") == 0
     assert run(project, "push", "--to", "official") == 0  # the location now holds the new id, so no flag is needed again
+
+
+@pytest.mark.parametrize("command", [
+    ["push", "--to"], ["reserve", "--to"], ["list", "--at"], ["snapshots", "--at"], ["verify", "--at"],
+    ["rollback", "v1", "--at"], ["lock", "--at"], ["unlock", "--at"], ["pull", "--to", "pulled", "--from"],
+])
+def test_every_command_refuses_an_undeclared_location_updated_in_place(project, capsys, tmp_path, command):  # noqa: F811
+    config = project / "config" / "reports.toml"
+    config.write_text(config.read_text().replace('report = "demo"\n', ""))
+    assert run(project, "--report", "demo", *command, "official") == 1
+    assert 'add report = "demo" to [locations.official]' in capsys.readouterr().err
+    assert not (tmp_path / "published").exists()
+
+
+def test_a_new_location_and_a_folder_need_declare_nothing(project, tmp_path):  # noqa: F811
+    assert run(project, "--report", "demo", "push", "--to", "releases") == 0
+    assert run(project, "--report", "demo", "push", "--to", str(tmp_path / "by-hand")) == 0
+    assert (tmp_path / "by-hand" / "publication.json").is_file()

@@ -12,7 +12,8 @@
 
     [locations.official]
     data = "source-data"            # the location of the input data these runs were made from (see `poe data`)
-    report = "synthetic-voting"     # the one report published here; commands then need only the location
+    report = "synthetic-voting"     # the one report published here (`publications` requires it of a named
+                                    # location with mode = "update"); commands then need only the location
     ignore = ["flyer.pdf"]          # files that live in the folder but are not part of the publication; not reported
     copies = { "old-name.docx" = "report.docx" }   # publish report.docx also under old-name.docx, so a link to it stays current
     lock = false                    # Google Drive: do not lock published files against edits (default: lock)

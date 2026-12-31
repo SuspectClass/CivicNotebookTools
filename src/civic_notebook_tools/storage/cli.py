@@ -86,9 +86,17 @@ def locate(command: str, report: str | None, choice: str | None, locations: dict
     A named location that declares a report supplies it, and a `--report` that is given must be that one. With only
     `--report`, the location is the one that declares it. With neither there is nothing to go on: no location is
     picked for you. A folder given directly is taken as it is.
+
+    A named location that is updated in place must declare its report, or one report's push could replace another's
+    publication. A `new` location keeps each push in a folder of its own, and needs none.
     """
     if choice is not None:
-        held = locations[choice].report if choice in locations else None
+        location = locations.get(choice)
+        if location and location.mode == "update" and not location.report:
+            raise LocationError(f"Location {choice!r} is updated in place, so it must say which report it holds: add "
+                                f"report = \"{report or '<report id>'}\" to [locations.{choice}] in config/reports.toml "
+                                "or config/reports.local.toml")
+        held = location.report if location else None
         if held and report not in (None, held):
             raise LocationError(f"Location {choice!r} holds the report {held!r}, not {report!r}")
         return report or held, choice

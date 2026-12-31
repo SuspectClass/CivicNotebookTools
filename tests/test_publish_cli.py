@@ -108,6 +108,14 @@ def test_problems_are_found_before_anything_is_built(project, monkeypatch, capsy
     assert calls == [] and text in capsys.readouterr().err
 
 
+def test_a_location_updated_in_place_without_a_report_stops_before_the_build(project, capsys):
+    root, calls, _, _ = project
+    config = root / "config" / "reports.toml"
+    config.write_text(config.read_text().replace('report = "one"\n', ""))
+    assert run(root, "build-and-publish", "--to", "first", "--report", "one") == 2
+    assert calls == [] and 'add report = "one" to [locations.first]' in capsys.readouterr().err
+
+
 def test_an_unclean_tree_stops_before_anything_is_built(project, capsys):
     root, calls, _, state = project
     state.update(clean=False, changed_files=["a.py"])
@@ -260,7 +268,7 @@ def several(project, monkeypatch):
     for name, where in (("one", "first"), ("two", "second")):
         text = text.replace(f"[reports.{name}]\n", f'[reports.{name}]\nguide_location = "{where}"\n')
     config.write_text(text + '[reports.draft]\nsource = "a.py"\nslug = "draft"\ntitle = "d"\ninput_root = "../data"\n'
-                      'required_templates = []\n[locations.second]\nurl = "published/second"\nmode = "update"\n')
+                      'required_templates = []\n[locations.second]\nurl = "published/second"\nmode = "update"\nreport = "two"\n')
     return root, calls, codes
 
 
