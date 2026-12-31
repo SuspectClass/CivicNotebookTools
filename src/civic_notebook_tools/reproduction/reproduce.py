@@ -23,7 +23,6 @@ still disagree with the lockfile does it say so and run `poetry sync`, which als
 
 from __future__ import annotations
 
-import argparse
 import json
 import shutil
 import subprocess
@@ -34,16 +33,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .compare import CompareError, compare_exports, report, sealed_manifest
-from civic_notebook_tools.provenance.git_provenance import git_state
-from civic_notebook_tools.provenance.lockcheck import require_locked_environment
-from civic_notebook_tools.provenance.run_manifest import file_digest
-from .runner import execute
-from .snapshot_adapter import SnapshotAdapter
-from civic_notebook_tools.storage.base import StorageError
-from civic_notebook_tools.storage.data import DATA_PUBLICATION, pull_data, version_matching
-from civic_notebook_tools.storage.locations import data_location, load_locations, open_for_pull
-from civic_notebook_tools.snapshot.temporary import unusable_tmpdir
+from ..provenance.git_provenance import git_state
+from ..provenance.lockcheck import require_locked_environment
+from ..provenance.run_manifest import file_digest
+from ..snapshot.adapter import RegistrySnapshotAdapter
+from ..storage.base import StorageError
+from ..storage.data import DATA_PUBLICATION, pull_data, version_matching
+from ..storage.locations import data_location, load_locations, open_for_pull
+from ..storage.publishing_project import PublishingProject
+from .compare import compare_exports, report, sealed_manifest
 
 
 @dataclass(frozen=True)
@@ -59,7 +57,7 @@ class Facts:
     environment_problem: str | None = None
 
 
-def gather_facts(adapter: SnapshotAdapter, manifest: dict[str, Any]) -> Facts:
+def gather_facts(adapter: Any, manifest: dict[str, Any]) -> Facts:
     """What this checkout is. Only the inputs the manifest names are read: which files a notebook reads is known
     only from a run, so a file here that the run did not read cannot be found out."""
     git = git_state(adapter.root)
@@ -126,7 +124,7 @@ def fetch_data(url: str, destination: Path, *, manifest: dict[str, Any], project
     pull_data(storage, destination, version=version_matching(storage, manifest["inputs"]))
 
 
-def has_inputs(adapter: SnapshotAdapter, manifest: dict[str, Any]) -> bool:
+def has_inputs(adapter: Any, manifest: dict[str, Any]) -> bool:
     """Whether the report's data folder holds every input of the run, unchanged."""
     folder = adapter.input_directory(adapter.reports[0])
     return all((folder / name).is_file() and file_digest(folder / name) == digest
@@ -148,18 +146,22 @@ def refused(problems: list[str], force: bool) -> bool:
     return False
 
 
-def reproduce(baseline: Path, *, project_root: Path, review: Path | None = None, force: bool = False,
+def reproduce(baseline: Path, *, project: PublishingProject, review: Path | None = None, force: bool = False,
               input_root: Path | None = None, keep: bool = False, data_to: Path | None = None,
-              local_fallback: bool = True, adapter: SnapshotAdapter | None = None,
-              run: Callable[..., Path] = execute) -> int:
+              local_fallback: bool = True, adapter: Any = None, adapter_class: type = RegistrySnapshotAdapter,
+              run: Callable[..., Path] | None = None) -> int:
     """Rerun the published run `baseline` and compare; 0 identical, 1 differs, 2 could not be tried.
 
     Downloaded data goes into `data_to` (a new or empty folder), else a new temporary folder. `local_fallback`
     lets a failed download fall back to the report's data folder, if it holds exactly the run's inputs.
+
+    `project` is bound to its root (`PublishingProject.at`). The rerun is its `run_report`, and the checkout is
+    looked at through `adapter_class` (a snapshot adapter); `adapter` and `run` replace either for this call.
     """
     baseline = baseline.expanduser().resolve()
     manifest = sealed_manifest(baseline)
-    adapter = adapter or SnapshotAdapter(project_root, manifest["report_config"], manifest["report_id"], read_defaults=False)
+    adapter = adapter or adapter_class(project.code_root, manifest["report_config"], manifest["report_id"],
+                                       read_defaults=False)
     pointer = None if input_root else data_pointer(baseline)
     pointer = pointer if manifest["inputs"] else None
     made: list[tuple[str, Path]] = []  # what this rerun created, deleted after an identical result
@@ -195,8 +197,8 @@ def reproduce(baseline: Path, *, project_root: Path, review: Path | None = None,
     made.insert(0, ("the rerun", output))
     identical, result, rerun = False, None, None
     try:
-        rerun = run(adapter.root, config=manifest["report_config"], report_id=manifest["report_id"],
-                    output_root=output, parameters=manifest["parameters"],
+        run = run or project.at(adapter.root, manifest["report_config"]).run_report
+        rerun = run(manifest["report_id"], output_root=output, parameters=manifest["parameters"],
                     **({"input_root": input_root} if input_root else {}))
         print()
         comparison = compare_exports(baseline, rerun, project_root=adapter.root, adapter=adapter, review=review)
@@ -264,38 +266,3 @@ def checkout_run(baseline: Path, *, root: Path, sync: Callable[[Path], None] = p
         sync(root)
     print(f"Now: poetry run poe reproduce {baseline}")
     return 0
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="reproduce", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--project-root", type=Path, default=Path.cwd(),
-                        help="Explicit project root; defaults to the invocation directory")
-    commands = parser.add_subparsers(dest="command", required=True)
-    rerun = commands.add_parser("run", help="Rerun a pulled run and compare")
-    rerun.add_argument("baseline", type=Path, help="The pulled run (a sealed exports folder)")
-    rerun.add_argument("--review", type=Path, help="Write an HTML review of any differences here")
-    rerun.add_argument("--force", action="store_true", help="Rerun even if this checkout is not what made the run")
-    rerun.add_argument("--input-root", type=Path,
-                       help="Read the inputs here (default: download the data the publication names)")
-    rerun.add_argument("--keep", action="store_true", help="Keep the rerun and downloaded data after an identical result")
-    checkout = commands.add_parser("checkout", help="Move to the commit and lockfile a pulled run names")
-    checkout.add_argument("baseline", type=Path, help="The pulled run (a sealed exports folder)")
-    args = parser.parse_args(argv)
-    root = args.project_root.resolve()
-    if problem := unusable_tmpdir():
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
-    try:
-        if args.command == "checkout":
-            return checkout_run(args.baseline, root=root)
-        return reproduce(args.baseline, project_root=root, review=args.review, force=args.force,
-                         input_root=args.input_root.expanduser().resolve() if args.input_root else None,
-                         keep=args.keep)
-    except CompareError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

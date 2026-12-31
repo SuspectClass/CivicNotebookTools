@@ -17,21 +17,20 @@ identical files is identical, and the report says what was different.
 
 from __future__ import annotations
 
-import argparse
 import json
 import shutil
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import labels
-from civic_notebook_tools.snapshot.runner import BaselineRunner
-from .config import load_report, output_directory
-from civic_notebook_tools.provenance.run_manifest import MANIFEST_FILE, read_manifest
-from .snapshot_adapter import SnapshotAdapter
-from civic_notebook_tools.snapshot.temporary import unusable_tmpdir
+from ..commands import labels
+from ..project.registry import Report
+from ..provenance.run_manifest import MANIFEST_FILE, read_manifest
+from ..snapshot.adapter import RegistrySnapshotAdapter
+from ..snapshot.base import SnapshotBase
+from ..snapshot.runner import BaselineRunner
+from ..storage.publishing_project import PublishingProject
 
 NOT_COMPARED = {"publication.json"}  # what `poe publications pull` adds: it describes a publication, not the run
 
@@ -64,10 +63,20 @@ class ExportComparison:
         return not self.differences
 
 
-def report_exports(project_root: Path, baseline: Path) -> Path:
-    """The sealed exports the report `baseline` is a run of writes by default (`<output_root>/<report id>`)."""
+def report_entry(project: PublishingProject, report_id: str) -> Report:
+    for entry in project.reports():
+        if entry.id == report_id:
+            return entry
+    raise ValueError(f"Unknown report: {report_id}")
+
+
+def report_exports(project: PublishingProject, baseline: Path) -> Path:
+    """The sealed exports the report `baseline` is a run of writes by default (`PublishingProject.output_folder`).
+
+    `project` is bound to its root (`PublishingProject.at`); the report config is the one the run names."""
     manifest = sealed_manifest(baseline)
-    found = output_directory(project_root, load_report(project_root, manifest["report_config"], manifest["report_id"]))
+    bound = project.at(project.code_root, manifest["report_config"])
+    found = bound.output_folder(report_entry(bound, manifest["report_id"]))
     if not (found / MANIFEST_FILE).is_file():
         raise CompareError(f"Nothing sealed to compare with: no {MANIFEST_FILE} in {found}; run `poe execute` first")
     return found
@@ -118,12 +127,14 @@ def sealed_manifest(folder: Path) -> dict[str, Any]:
     return manifest
 
 
-def compare_exports(baseline: Path, candidate: Path, *, project_root: Path, adapter: SnapshotAdapter | None = None,
+def compare_exports(baseline: Path, candidate: Path, *, project_root: Path, adapter: SnapshotBase | None = None,
+                    adapter_class: type[SnapshotBase] = RegistrySnapshotAdapter,
                     review: Path | None = None) -> ExportComparison:
     """Compare two sealed exports folders; write an HTML review of any differences to `review`."""
     baseline, candidate = baseline.expanduser().resolve(), candidate.expanduser().resolve()
     manifest_a, manifest_b = sealed_manifest(baseline), sealed_manifest(candidate)
-    adapter = adapter or SnapshotAdapter(project_root, manifest_a["report_config"], manifest_a["report_id"], read_defaults=False)
+    adapter = adapter or adapter_class(project_root, manifest_a["report_config"], manifest_a["report_id"],
+                                       read_defaults=False)  # type: ignore[call-arg]  # as RegistrySnapshotAdapter
     label = f"{manifest_a['report_id']}/default"  # the snapshot code's name for a report's one run
     if manifest_b["report_id"] != manifest_a["report_id"]:
         raise CompareError(f"These are different reports: {baseline} is {manifest_a['report_id']}, "
@@ -170,31 +181,3 @@ def report(comparison: ExportComparison, *, review: Path | None, names: tuple[st
                              ("HTML review", review),
                              ("Result", "identical" if comparison.identical else f"{different} different"))]
     return "\n".join(lines)
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="compare-exports", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--project-root", type=Path, default=Path.cwd(),
-                        help="Explicit project root; defaults to the invocation directory")
-    parser.add_argument("baseline", type=Path, help="Sealed exports folder to compare against, e.g. a pulled run")
-    parser.add_argument("candidate", type=Path, nargs="?",
-                        help="Sealed exports folder to check (default: the report's exports, <output_root>/<report id>)")
-    parser.add_argument("--review", type=Path, help="Write an HTML review of the differences here")
-    args = parser.parse_args(argv)
-    if problem := unusable_tmpdir():
-        print(f"error: {problem}", file=sys.stderr)
-        return 2
-    try:
-        root = args.project_root.resolve()
-        candidate = args.candidate or report_exports(root, args.baseline.expanduser().resolve())
-        comparison = compare_exports(args.baseline, candidate, project_root=root, review=args.review)
-    except CompareError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
-    print(report(comparison, review=args.review))
-    return 0 if comparison.identical else 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
