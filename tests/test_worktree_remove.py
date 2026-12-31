@@ -367,3 +367,20 @@ def test_a_relative_path_is_resolved_from_the_current_directory(repo):
     main, work = repo
     wr.remove('.claude/worktrees/work/', main, poetry=FakePoetry())
     assert not work.exists()
+
+
+def test_a_symlinked_venv_is_unlinked_before_poetry_runs_and_its_target_is_kept(repo, tmp_path):
+    main, work = repo
+    shared = tmp_path / 'shared-environment'
+    shared.mkdir()
+    (shared / 'kept').write_text('x')
+    (main / '.git' / 'info' / 'exclude').write_text('.venv\n')
+    (work / '.venv').symlink_to(shared)
+    seen = []
+
+    def poetry(arguments, cwd):
+        seen.append((cwd / '.venv').is_symlink())
+        return wr.Result(0, '')
+
+    wr.remove('work', main, poetry=poetry)
+    assert seen == [False] and (shared / 'kept').is_file() and not work.exists()

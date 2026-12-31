@@ -9,7 +9,8 @@ its environment so nothing can redirect it. The branch is kept unless --delete-b
 Poetry finds its project by walking up from the folder it runs in, and worktrees live inside the main checkout, so a
 worktree without its own pyproject.toml would make `poetry env remove --all` delete the main checkout's environments.
 That, a locked worktree, a worktree folder that is already gone, and a detached HEAD whose commit is on no local or remote branch
-are all refused before Poetry runs.
+are all refused before Poetry runs. A `.venv` that is a symlink is unlinked first, so that the environment it
+points to is left alone.
 
 `DevToolCommands` in `commands.py` is the `worktree-remove` command; `remove` does the work.
 """
@@ -138,6 +139,12 @@ def remove(name_or_path: str, cwd: Path, *, force: bool = False, delete_branch: 
         if status.output:
             raise RefusedError(f'{target.path} has uncommitted changes (nothing was removed); '
                                f'commit or discard them, or pass --force.\n{status.output}')
+
+    link = target.path / '.venv'
+    if link.is_symlink():
+        # A worktree may share another checkout's environment through a symlink, which Poetry would treat as this
+        # worktree's own in-project environment. Unlinked first, so that nothing can reach the shared one.
+        link.unlink()
 
     env = poetry(['env', 'remove', '--all'], target.path)
     if env.returncode != 0:
