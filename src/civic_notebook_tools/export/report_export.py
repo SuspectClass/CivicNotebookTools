@@ -4,14 +4,16 @@ from copy import deepcopy
 from pathlib import Path
 import nbformat
 from nbconvert import MarkdownExporter
-from civic_notebook_tools.authoring import deferred_markdown
-from .config import TemplateReport, safe_name
+
+from ..authoring import deferred_markdown
+from ..authoring.report_display import MIME
+from ..authoring.report_templates import templates_from_notebook
+from ..project.paths import safe_name
 from .data_methods_export import finish_docx, find_pandoc, markdown_to_docx, write_data_and_methods_guide
-from civic_notebook_tools.authoring.report_display import MIME
-from civic_notebook_tools.authoring.report_templates import templates_from_notebook
+from .report import DocumentReport
 
 
-def export_notebook(notebook: nbformat.NotebookNode, destination: Path, report: TemplateReport, *,
+def export_notebook(notebook: nbformat.NotebookNode, destination: Path, report: DocumentReport, *,
                     partial: bool = False) -> list[str]:
     """Write the report files for ``notebook`` (cells with their outputs) into ``destination``, replacing files of the same names.
 

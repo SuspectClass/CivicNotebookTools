@@ -40,10 +40,11 @@ import uuid
 
 import nbformat
 
-from .config import TemplateReport, output_directory
-from civic_notebook_tools.provenance.git_provenance import git_state, warn_if_unclean
+from ..project.registry import ReportRegistry
+from ..provenance.git_provenance import git_state, warn_if_unclean
+from .report import DocumentReport, DocumentReportRegistry
 from .report_export import export_notebook
-from civic_notebook_tools.provenance.run_manifest import INTERACTIVE, MIXED, SCHEMA_VERSION, mark_mixed, publish_files, read_manifest, unlisted_files, write_manifest
+from ..provenance.run_manifest import INTERACTIVE, MIXED, SCHEMA_VERSION, mark_mixed, publish_files, read_manifest, unlisted_files, write_manifest
 
 _SESSION_ATTRIBUTE = "_notebook_project_report_capture"
 
@@ -76,6 +77,8 @@ class _Run:
 
 class InteractiveReport:
     """Collect current-run displays against notebook cells, independent of autosave."""
+
+    registry_class: type[ReportRegistry] = DocumentReportRegistry  # says where `export` writes
 
     def __init__(self, notebook_path, shell=None):
         if shell is None:
@@ -174,15 +177,19 @@ class InteractiveReport:
                              + ". Run them, or export with allow_partial=True to preview what exists")
         return notebook
 
-    def export_documents(self, notebook, destination: Path, report: TemplateReport, *, partial: bool) -> list[str]:
+    def export_documents(self, notebook, destination: Path, report: DocumentReport, *, partial: bool) -> list[str]:
         """Turn the executed notebook into the report's files in ``destination``; returns what is missing.
 
         `write` and `export` both make the documents here. Override it in a subclass to change the files or their
-        layout; call ``super()`` to start from the template's.
+        layout; call ``super()`` to start from this class's.
         """
         return export_notebook(notebook, destination, report, partial=partial)
 
-    def write(self, report: TemplateReport, destination, *, allow_partial: bool = False) -> list[str]:
+    def output_directory(self, project_root: Path, report: DocumentReport) -> Path:
+        """The folder `export` writes into: the one the project's registry gives the report."""
+        return self.registry_class(project_root).output_directory(report)
+
+    def write(self, report: DocumentReport, destination, *, allow_partial: bool = False) -> list[str]:
         """Write the report's files into ``destination`` and nothing else: no manifest, no publishing.
 
         This is how a run produces its report: the notebook's last cell calls it with
@@ -198,7 +205,7 @@ class InteractiveReport:
         mark_mixed(destination, "the report was rewritten by InteractiveReport.write")
         return missing
 
-    def export(self, report: TemplateReport, *, project_root, allow_partial: bool = False, preview: bool = True) -> Path:
+    def export(self, report: DocumentReport, *, project_root, allow_partial: bool = False, preview: bool = True) -> Path:
         """Write the report to ``<output_root>/<report id>/`` and preview its Markdown.
 
         Fails when the report is incomplete unless ``allow_partial`` is true, in which
@@ -217,7 +224,7 @@ class InteractiveReport:
         project_root = Path(project_root).resolve()
         git = git_state(project_root)
         warn_if_unclean(git, "export")
-        destination = output_directory(project_root, report)
+        destination = self.output_directory(project_root, report)
         with tempfile.TemporaryDirectory(prefix="notebook-export-") as scratch_name:
             produced_dir = Path(scratch_name) / "report"
             missing = self.export_documents(notebook, produced_dir, report, partial=allow_partial)

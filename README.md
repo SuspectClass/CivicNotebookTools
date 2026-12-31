@@ -15,11 +15,12 @@ Tools for reproducible data notebooks. Experimental: interfaces may still change
 | `civic_notebook_tools.devtools` | Tracked-file hygiene, tool versions, removing worktrees | `commands`, `snapshot` |
 | `civic_notebook_tools.gdrive` | Google Drive as a place to publish to, and the sign-in commands | `commands`, `storage` |
 | `civic_notebook_tools.authoring` | What a notebook writes into a report: saved outputs, numbered tables, figures, Markdown templates | `project`, `provenance` |
+| `civic_notebook_tools.export` | Write a report as Markdown and Word files, with a data and methods guide | `authoring`, `project`, `provenance` |
 
 `project`, `provenance`, `storage` and `devtools` use only the standard library. `notebooks` needs the
 `notebooks` extra (and the project supplies JupyterLab). Reading a notebook's parameter defaults
 needs the `runner` extra, and `authoring` needs the `authoring` extra (its table contracts and text
-rendering work without it). `snapshot` needs the `snapshot` extra, and `gdrive` needs the `gdrive`
+rendering work without it). `export` needs the `export` extra, and Pandoc for Word files. `snapshot` needs the `snapshot` extra, and `gdrive` needs the `gdrive`
 extra to connect to Google. `reproduction` and `runner` need what `snapshot` does.
 
 The `snapshot` command is `SnapshotCommands`, run with a project's `RegistrySnapshotAdapter`:
@@ -106,6 +107,17 @@ COMMANDS = CommandLine([..., ProjectNotebooks(), DevToolCommands()])
 ```
 
 Arguments that `notebook` does not know go to JupyterLab, when the command is run by name (`run_group`).
+
+A report written as Markdown and Word files is an `export.report.DocumentReport`. A project's registry
+subclasses `DocumentReportRegistry`, and its notebooks write their report with an `InteractiveReport`:
+
+```python
+class Registry(DocumentReportRegistry):
+    report_class = MyReport    # a DocumentReport subclass
+
+class ProjectInteractiveReport(InteractiveReport):
+    registry_class = Registry  # override `export_documents` to change the files or their layout
+```
 
 Moving from copied template files: see the [migration guide](https://github.com/SuspectClass/ScottDataNotebookTemplate/blob/test/library/docs/MIGRATING.md)
 in the template, and [notes on specific projects](docs/consumer-notes.md).
