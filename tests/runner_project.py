@@ -53,7 +53,9 @@ class Commands(RunCommands):
 
 class Project(RunnerPublishingProject):
     registry_class = Registry
-    runner_class = DemoRunner
+
+    def runner(self):
+        return DemoRunner(self.code_root, self.config)
 
 
 def make_runner_project(root: Path) -> Path:

@@ -72,7 +72,9 @@ class ProjectRun(RunCommands):
 
 class Project(RunnerPublishingProject):
     registry_class = Registry
-    runner_class = ProjectRunner
+
+    def runner(self):
+        return ProjectRunner(self.code_root, self.config)
 
 COMMANDS = CommandLine([..., ProjectRun()])
 ```

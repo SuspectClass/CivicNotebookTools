@@ -1,20 +1,27 @@
-"""The publishing project whose reports are run by the shared runner."""
+"""The publishing project whose reports are run by the shared runner.
+
+The runner is imported only when a report is run: a notebook imports a project's publishing module, and
+needs no runner."""
+from __future__ import annotations
+
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..storage.publishing_project import PublishingProject
-from .runner import Runner
+
+if TYPE_CHECKING:  # only for the annotation
+    from .runner import Runner
 
 
 class RunnerPublishingProject(PublishingProject):
     """`reproduce` and `build-and-publish` run reports through `runner`.
 
-    A project with its own `Runner` subclass sets `runner_class`, or overrides `runner` to import it there, if a
-    notebook imports the module that holds the publishing project and should not load it."""
-
-    runner_class: type[Runner] = Runner
+    A project with its own `Runner` subclass overrides `runner`."""
 
     def runner(self) -> Runner:
-        return self.runner_class(self.code_root, self.config)
+        from .runner import Runner
+
+        return Runner(self.code_root, self.config)
 
     def run_report(self, report_id: str, *, input_root: Path | None = None, output_root: Path | None = None,
                    parameters: dict | None = None) -> Path:
