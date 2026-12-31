@@ -9,11 +9,13 @@ Tools for reproducible data notebooks. Experimental: interfaces may still change
 | `civic_notebook_tools.commands` | A command line assembled from independent command groups | nothing |
 | `civic_notebook_tools.snapshot` | Capture, review, compare and accept reproducible report snapshots | `commands`, `project`, `provenance` |
 | `civic_notebook_tools.storage` | Publish a run and its input data to named locations, fetch them back, and keep their history | `commands`, `project`, `provenance` |
+| `civic_notebook_tools.gdrive` | Google Drive as a place to publish to, and the sign-in commands | `commands`, `storage` |
 | `civic_notebook_tools.authoring` | What a notebook writes into a report: saved outputs, numbered tables, figures, Markdown templates | `project`, `provenance` |
 
 `project`, `provenance` and `storage` use only the standard library. Reading a notebook's parameter defaults
 needs the `runner` extra, and `authoring` needs the `authoring` extra (its table contracts and text
-rendering work without it). `snapshot` needs the `snapshot` extra.
+rendering work without it). `snapshot` needs the `snapshot` extra, and `gdrive` needs the `gdrive`
+extra to connect to Google.
 
 The `snapshot` command is `SnapshotCommands`, run with a project's `RegistrySnapshotAdapter`:
 
@@ -41,6 +43,20 @@ COMMANDS = CommandLine([PublicationCommands(PROJECT), DataCommands(PROJECT)])
 
 Locations in local folders need nothing more. Another storage host registers itself with
 `storage.locations.register_backend` and `storage.links.folder_link.register`.
+
+Google Drive is one such host. Importing `civic_notebook_tools.gdrive` registers it, so import it
+somewhere every command and notebook goes through (the project's package `__init__` will do):
+
+```python
+from civic_notebook_tools import gdrive
+
+PROJECT = Project()
+gdrive.enable(PROJECT)    # the setup help links to the README of PROJECT.repository
+```
+
+The `gdrive-login` and `gdrive-token` commands are `GoogleDriveCommands(PROJECT)`, from
+`civic_notebook_tools.gdrive.commands`. Each person's sign-in is kept in `~/.config/notebook-project`
+(`NOTEBOOK_PROJECT_CONFIG_DIR` changes the folder).
 
 Moving from copied template files: see the [migration guide](https://github.com/SuspectClass/ScottDataNotebookTemplate/blob/test/library/docs/MIGRATING.md)
 in the template, and [notes on specific projects](docs/consumer-notes.md).

@@ -10,6 +10,7 @@ dependencies = []  # `project` and `provenance` use only the standard library; o
 runner = ["jupytext>=1.17,<2"]  # reading a notebook's parameter defaults
 authoring = ["ipython>=8,<10", "matplotlib>=3.9,<4", "nbformat>=5.10,<6"]
 snapshot = ["ipykernel>=6.29,<8", "jupytext>=1.17,<2", "papermill>=2.6,<3", "pillow>=10"]  # running notebooks and comparing outputs
+gdrive = ["google-api-python-client>=2,<3", "google-auth-oauthlib>=1,<2"]  # publishing to Google Drive
 
 [tool.poetry]
 packages = [{ include = "civic_notebook_tools", from = "src" }]
@@ -23,6 +24,8 @@ pandas = ">=2.2,<4"
 ipykernel = ">=6.29,<8"
 papermill = ">=2.6,<3"
 pillow = ">=10"
+google-api-python-client = ">=2,<3"
+google-auth-oauthlib = ">=1,<2"
 jinja2 = ">=3.1,<4"  # the tests render pandas Stylers
 pytest = ">=8,<10"
 mypy = ">=1.13,<2"
