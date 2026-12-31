@@ -60,6 +60,20 @@ class PublishingProject:
         """The folder a run of the report seals its exports into."""
         return self.registry_class(self.data_root, self.config).output_directory(report)
 
+    def run_report(self, report_id: str, *, input_root: Path | None = None, output_root: Path | None = None,
+                   parameters: dict | None = None) -> Path:
+        """Run the report as a sealed run and return the exports folder it made. Raise if it fails.
+
+        Without `output_root` the run replaces the report's own exports (`output_folder`), as `poe execute`
+        does; with one, it writes somewhere under that folder. `input_root` is read instead of the report's data
+        folder, and `parameters` are those of the run being repeated. `reproduce` and `build-and-publish` need
+        this; a project implements it with its own runner."""
+        raise NotImplementedError("This project's PublishingProject does not say how to run a report (run_report)")
+
+    def clean_report(self, report_id: str) -> list[Path]:
+        """Delete the report's exports folder; the folders removed. `build-and-publish` needs this."""
+        raise NotImplementedError("This project's PublishingProject does not say how to clean a report (clean_report)")
+
     def reproduce_section(self, publication: str, ref: str) -> str:
         """The guide's section for a notebook to write (see `guide.reproduce_section`)."""
         return guide.reproduce_section(publication, ref, repository=self.repository)

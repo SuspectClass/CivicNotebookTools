@@ -16,6 +16,7 @@ A location's url is `gdrive:<folder id>` or the link to a drive.google.com folde
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -261,6 +262,16 @@ def parse_url(url: str) -> str | None:
     """The folder id in `gdrive:<id>` or a drive.google.com folder link; None if `url` is neither."""
     match = _GDRIVE_URL.match(url)
     return (match.group("id") or match.group("web")) if match else None
+
+
+def not_ready() -> str | None:
+    """Why Drive cannot be used yet, without contacting Google: the libraries or a saved sign-in are missing."""
+    from .gdrive_google import TOKEN_FILE
+
+    if importlib.util.find_spec("googleapiclient") is not None and TOKEN_FILE.is_file():
+        return None
+    return ("Google Drive needs the optional packages and a saved sign-in: `poetry install --with storage`, "
+            "then `poe gdrive-login --write`.")
 
 
 def connect_client(write: bool = False) -> GDriveClient:
