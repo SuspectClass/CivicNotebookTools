@@ -128,13 +128,13 @@ def sealed_manifest(folder: Path) -> dict[str, Any]:
 
 
 def compare_exports(baseline: Path, candidate: Path, *, project_root: Path, adapter: SnapshotBase | None = None,
-                    adapter_class: type[SnapshotBase] = RegistrySnapshotAdapter,
+                    adapter_class: type = RegistrySnapshotAdapter,
                     review: Path | None = None) -> ExportComparison:
     """Compare two sealed exports folders; write an HTML review of any differences to `review`."""
     baseline, candidate = baseline.expanduser().resolve(), candidate.expanduser().resolve()
     manifest_a, manifest_b = sealed_manifest(baseline), sealed_manifest(candidate)
     adapter = adapter or adapter_class(project_root, manifest_a["report_config"], manifest_a["report_id"],
-                                       read_defaults=False)  # type: ignore[call-arg]  # as RegistrySnapshotAdapter
+                                       read_defaults=False)
     label = f"{manifest_a['report_id']}/default"  # the snapshot code's name for a report's one run
     if manifest_b["report_id"] != manifest_a["report_id"]:
         raise CompareError(f"These are different reports: {baseline} is {manifest_a['report_id']}, "
