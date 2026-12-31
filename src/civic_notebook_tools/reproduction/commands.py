@@ -25,7 +25,7 @@ class ReproductionCommands(CommandGroup):
 
     Each has a `configure_<name>` method that adds its arguments, and a `run_<name>` method; override either
     (`checkout-run` is `configure_checkout_run` and `run_checkout_run`). The rerun and the build are the
-    project's `run_report` and `clean_report`; the checkout is looked at through `adapter_class`, the
+    project's `run_report`; the checkout is looked at through `adapter_class`, the
     project's snapshot adapter. Give the project's `publications` and `data` groups if it has changed them, so
     that `build-and-publish` and `reproduce-published` push and pull the same way.
     """
@@ -57,8 +57,8 @@ class ReproductionCommands(CommandGroup):
         if command == "compare-exports":
             return {"description": compare.__doc__, "formatter_class": argparse.RawDescriptionHelpFormatter}
         if command == "build-and-publish":
-            return {"description": "Delete a report's exports folder, run the report as a sealed run into it, then "
-                                   "publish it to a location. Every check is on unless turned off."}
+            return {"description": "Run a report as a sealed run into its exports folder (replaced only if the run "
+                                   "succeeds), then publish it to a location. Every check is on unless turned off."}
         if command == "reproduce-published":
             return {"description": "Pull a publication, rerun its report from this checkout and compare. This "
                                    "checkout is never moved; from a commit other than the one that made the "
@@ -101,7 +101,7 @@ class ReproductionCommands(CommandGroup):
                             help="Explicit project root; defaults to the invocation directory")
         parser.add_argument("baseline", type=Path, help="Sealed exports folder to compare against, e.g. a pulled run")
         parser.add_argument("candidate", type=Path, nargs="?",
-                            help="Sealed exports folder to check (default: the report's exports, <output_root>/<report id>)")
+                            help="Sealed exports folder to check (default: the report's own exports folder)")
         parser.add_argument("--review", type=Path, help="Write an HTML review of the differences here")
 
     def run_compare_exports(self, args) -> int:

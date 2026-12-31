@@ -6,8 +6,9 @@
     poe build-and-publish --report ID --report ID ...
     poe reproduce-published --from official [--report ID] [--dir DIR] [--keep]
 
-`build-and-publish` does every check it has unless an option turns one off. It checks what it can first, runs
-`clean-exports` and `execute`, then:
+`build-and-publish` does every check it has unless an option turns one off. It checks what it can first, then runs
+the report into its exports folder, which is replaced only if the run succeeds (files the earlier run made and this
+one did not are removed; files no run made are kept, and the folder is then refused). Then it:
 
 - compares what is about to be published with what the location holds now, and asks before going on if the files
   differ, or if they match but were made from something else (commit, inputs, ...). If nothing at all changed,
@@ -154,15 +155,6 @@ class Publisher:
     def exports_folder(self, report: str) -> Path:
         """The report's exports folder (`PublishingProject.output_folder`)."""
         return self.project.output_folder(report_entry(self.project, report))
-
-    def clean_exports(self, report: str) -> int:
-        """Delete the report's exports folder, printing what `poe clean-exports` prints."""
-        try:
-            removed = self.project.clean_report(report)
-        except RUN_ERRORS as error:
-            return self.run_failed(error)
-        print("\n".join(f"Removed {path}" for path in removed) or "Nothing to remove.")
-        return 0
 
     def execute(self, report: str) -> int:
         """Run the report into its exports folder, printing what `poe execute` prints."""
@@ -325,7 +317,7 @@ class Publisher:
         """What can be known to fail before anything is built."""
         if why := not_ready(location):
             return refuse(why)
-        try:  # the push would refuse this too, but only after the exports were deleted and rebuilt
+        try:  # the push would refuse this too, but only after the report was rebuilt
             held = held_report(location, self.root, report)
         except (StorageError, ValueError, OSError) as error:
             return refuse(str(error))
@@ -349,7 +341,7 @@ class Publisher:
         plan = {"publish": True}  # compare-published turns this off
         push = [*shared, "push", "--to", where, *([] if args.allow_extra_files else ["--strict"])]
         steps: list[tuple[str, Callable[[], int]]] = [] if args.skip_build else [
-            ("clean-exports", partial(self.clean_exports, report)), ("execute", partial(self.execute, report))]
+            ("execute", partial(self.execute, report))]
         steps.append(("check-exports", partial(self.check_exports, report, allow_extra=args.allow_extra_files)))
         if not args.no_compare_published:
             steps.append(("compare-published",

@@ -1,5 +1,6 @@
 """The reproduction commands: what a person types, and a publication made and reproduced for real."""
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -7,6 +8,9 @@ import pytest
 
 from civic_notebook_tools.commands.command_line import CommandLine
 from civic_notebook_tools.commands.describe import describe
+from civic_notebook_tools.provenance.run_manifest import (FAILED, MANIFEST_FILE, MIXED, publish_files, read_manifest,
+                                                          write_manifest)
+from civic_notebook_tools.provenance.seal import compare_folder
 from civic_notebook_tools.reproduction import publish_cli, reproduce
 from civic_notebook_tools.storage.locations import Location, not_ready
 from civic_notebook_tools.storage.publishing_project import PublishingProject
@@ -69,15 +73,6 @@ def test_only_a_host_that_can_say_is_reported_as_not_ready(tmp_path):
 class Project(type(PROJECT)):
     """Runs the report by sealing a folder, as a runner would: no notebook is executed."""
 
-    def clean_report(self, report_id):
-        folder = self.data_root / "exports" / report_id
-        if not folder.is_dir():
-            return []
-        for path in sorted(folder.rglob("*"), reverse=True):
-            path.unlink() if path.is_file() else path.rmdir()
-        folder.rmdir()
-        return [folder]
-
     def run_report(self, report_id, *, input_root=None, output_root=None, parameters=None):
         inputs = Path(input_root) if input_root else self.data_directory(self.reports()[0])
         folder = (Path(output_root) if output_root else self.data_root / "exports") / report_id
@@ -128,3 +123,89 @@ def test_a_run_is_built_published_and_reproduced_from_the_published_data(tmp_pat
 def test_the_base_project_says_what_it_cannot_do():
     with pytest.raises(NotImplementedError, match="run_report"):
         PublishingProject().run_report("demo")
+
+
+class Replacing(Project):
+    """A runner that keeps `run_report`'s promise: `files` replace the report's exports only if the run succeeds."""
+
+    files: dict[str, str] = {}
+    fail = False
+
+    def run_report(self, report_id, **_):
+        destination = self.data_root / "exports" / report_id
+        previous = read_manifest(destination)
+        if self.fail:
+            write_manifest(destination, {**previous, "status": FAILED, "failure": {"message": "the notebook failed"}})
+            raise RuntimeError("the notebook failed")
+        scratch = self.data_root.parent / "scratch"
+        shutil.rmtree(scratch, ignore_errors=True)
+        extra = manifest(git={"commit": "abc123", "clean": True}, parameters={}, lock_sha256=None, inputs={})
+        del extra["artifacts"], extra["kind"], extra["status"], extra["schema_version"]  # the folder's own
+        make_folder(scratch, {name: text.encode() for name, text in self.files.items()}, manifest_extra=extra)
+        sealed = read_manifest(scratch)
+        (scratch / MANIFEST_FILE).unlink()
+        publish_files(scratch, destination, previous)
+        if unlisted := compare_folder(destination, sealed).unlisted:
+            sealed.update(status=MIXED, mixed_reason=f"files this run did not produce: {', '.join(unlisted)}")
+        write_manifest(destination, sealed)
+        return destination
+
+
+@pytest.fixture
+def replacing(tmp_path, monkeypatch):
+    """A report built once into its exports, to publish to the folder `out`."""
+    root = tmp_path / "code"
+    (root / "config").mkdir(parents=True)
+    (root / "config" / "reports.toml").write_text(
+        CONFIG + f'[locations.official]\nurl = "{tmp_path / "out"}"\nreport = "demo"\n')
+    monkeypatch.setattr(publish_cli, "require_locked_environment", lambda root: None)
+    monkeypatch.setattr(publish_cli, "git_state", lambda root: {"commit": "abc123", "clean": True, "changed_files": []})
+    project = Replacing()
+    project.repository = ""
+    commands = Reproduction(project)
+    options = ["--project-root", str(root), "--to", "official", "--no-check-reproduce", "--yes"]
+
+    def build(*extra, **files):
+        Replacing.files = {f"{name}.md": text for name, text in files.items()}
+        return commands.main(["build-and-publish", *options, *extra])
+
+    yield build, root / "exports" / "demo", tmp_path / "out", monkeypatch
+
+
+def published(out):
+    return sorted(entry["path"] for entry in json.loads((out / "publication.json").read_text())["files"])
+
+
+def test_a_build_removes_what_only_the_earlier_run_made(replacing):
+    build, exports, out, _ = replacing
+    assert build(report="1", old="1") == 0
+    assert build(report="2") == 0
+    assert not (exports / "old.md").exists() and published(out) == ["manifest.json", "report.md"]
+
+
+@pytest.mark.parametrize("options", [[], ["--allow-extra-files"]])
+def test_a_file_no_run_made_is_kept_and_nothing_is_published_until_it_is_moved(replacing, capsys, options):
+    build, exports, out, _ = replacing
+    assert build(report="1") == 0
+    (exports / "notes.txt").write_text("mine")
+    before = (out / "publication.json").read_bytes()
+    assert build(*options, report="2") == 2
+    error = capsys.readouterr().err
+    assert "notes.txt" in error and "move any files no run made out of the folder" in error
+    assert "stopped at check-exports" in error
+    assert (exports / "notes.txt").read_text() == "mine" and (out / "publication.json").read_bytes() == before
+    (exports / "notes.txt").unlink()
+    assert build(report="2") == 0 and (out / "report.md").read_text() == "2"
+
+
+def test_a_failed_build_cannot_be_published(replacing, capsys):
+    build, exports, out, monkeypatch = replacing
+    assert build(report="1") == 0
+    before = (out / "publication.json").read_bytes()
+    monkeypatch.setattr(Replacing, "fail", True)
+    assert build(report="2") == 2
+    assert "stopped at execute" in capsys.readouterr().err
+    assert (exports / "report.md").read_text() == "1"  # the earlier files are still there
+    assert build("--skip-build") == 2  # and cannot be published as this checkout's run
+    assert "status is 'failed'" in capsys.readouterr().err
+    assert (out / "publication.json").read_bytes() == before

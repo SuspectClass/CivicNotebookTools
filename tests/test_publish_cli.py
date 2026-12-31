@@ -47,15 +47,11 @@ def project(tmp_path, monkeypatch):
             return codes.get("data", 0)
 
     class Project(type(PROJECT)):
-        def clean_report(self, report_id):
-            calls.append(("cli", ["clean-exports", "--report", report_id]))
-            if codes.get("cli"):
-                raise ValueError("no")
-            return []
-
         def run_report(self, report_id, **kwargs):
             assert kwargs == {}  # as `poe execute`: the report's own settings and folders
             calls.append(("cli", ["execute", "--report", report_id]))
+            if codes.get("cli"):
+                raise ValueError("no")
             if report_id in codes.get("broken", ()):
                 raise RuntimeError("the notebook failed")
             return self.output_folder(next(r for r in self.reports() if r.id == report_id))
@@ -80,13 +76,13 @@ def names(calls):
     return [name for name, _ in calls]
 
 
-def test_the_locations_report_is_cleaned_built_and_pushed(project):
+def test_the_locations_report_is_built_and_pushed(project):
     root, calls, _, _ = project
     assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce") == 0
-    assert names(calls) == ["cli", "cli", "publications", "publications"]
-    assert "clean-exports" in calls[0][1] and "execute" in calls[1][1]
+    assert names(calls) == ["cli", "publications", "publications"]
+    assert "execute" in calls[0][1]
     assert all(argv[argv.index("--report") + 1] == "one" for _, argv in calls)
-    assert calls[2][1][-4:] == ["push", "--to", "first", "--strict"] and calls[3][1][-3:] == ["verify", "--at", "first"]
+    assert calls[1][1][-4:] == ["push", "--to", "first", "--strict"] and calls[2][1][-3:] == ["verify", "--at", "first"]
 
 
 def test_skip_build_only_pushes_and_a_dry_run_runs_nothing(project, capsys):
@@ -105,14 +101,22 @@ def test_skip_build_only_pushes_and_a_dry_run_runs_nothing(project, capsys):
     (("--to", "first", "--report", "two"), "holds the report 'one'"),
     (("--to", "drive"), "Google Drive needs"),
 ])
-def test_problems_are_found_before_anything_is_deleted(project, monkeypatch, capsys, args, text):
+def test_problems_are_found_before_anything_is_built(project, monkeypatch, capsys, args, text):
     root, calls, _, _ = project
     monkeypatch.setattr(gdrive_google, "TOKEN_FILE", root / "no-token.json")
     assert run(root, "build-and-publish", *args) == 2
     assert calls == [] and text in capsys.readouterr().err
 
 
-def test_an_unclean_tree_stops_before_anything_is_deleted(project, capsys):
+def test_a_location_updated_in_place_without_a_report_stops_before_the_build(project, capsys):
+    root, calls, _, _ = project
+    config = root / "config" / "reports.toml"
+    config.write_text(config.read_text().replace('report = "one"\n', ""))
+    assert run(root, "build-and-publish", "--to", "first", "--report", "one") == 2
+    assert calls == [] and 'add report = "one" to [locations.first]' in capsys.readouterr().err
+
+
+def test_an_unclean_tree_stops_before_anything_is_built(project, capsys):
     root, calls, _, state = project
     state.update(clean=False, changed_files=["a.py"])
     assert run(root, "build-and-publish", "--to", "first") == 2
@@ -123,7 +127,7 @@ def test_a_failing_step_stops_the_rest(project, capsys):
     root, calls, codes, _ = project
     codes["cli"] = 2
     assert run(root, "build-and-publish", "--to", "first") == 2
-    assert names(calls) == ["cli"] and "stopped at clean-exports" in capsys.readouterr().err
+    assert names(calls) == ["cli"] and "stopped at execute" in capsys.readouterr().err
 
 
 def test_an_identical_publication_leaves_nothing_behind_and_keep_or_dir_are_passed_on(project, tmp_path):
@@ -152,12 +156,12 @@ def test_the_input_data_is_published_before_the_report(project, monkeypatch):
     config.write_text(config.read_text().replace('report = "one"\n', 'report = "one"\ndata = "inputs"\n')
                       + '[locations.inputs]\nurl = "published/inputs"\nmode = "update"\n')
     assert run(root, "build-and-publish", "--to", "first", "--yes", "--no-check-reproduce") == 0
-    assert names(calls) == ["cli", "cli", "data", "publications", "publications"]
-    assert calls[2][1][-4:] == ["push", "--to", "inputs", "--yes"]
+    assert names(calls) == ["cli", "data", "publications", "publications"]
+    assert calls[1][1][-4:] == ["push", "--to", "inputs", "--yes"]
     calls.clear()
     codes["data"] = 1  # data that is not published stops the report push
     assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce") == 1
-    assert names(calls) == ["cli", "cli", "data"] and "--yes" not in calls[2][1]
+    assert names(calls) == ["cli", "data"] and "--yes" not in calls[1][1]
 
 
 @pytest.fixture
@@ -184,10 +188,10 @@ def test_a_declined_difference_publishes_nothing(published):
     found.differences.append("report.docx")
     found.answer = False
     assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce") == 1
-    assert names(calls) == ["cli", "cli", "compare"]
+    assert names(calls) == ["cli", "compare"]
     calls.clear()
     assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce", "--yes") == 0
-    assert names(calls) == ["cli", "cli", "compare", "publications", "publications"]
+    assert names(calls) == ["cli", "compare", "publications", "publications"]
 
 
 def test_only_the_files_that_would_be_sent_are_compared(tmp_path):
@@ -207,7 +211,7 @@ def test_an_unpublished_folder_is_told_apart_from_a_failure(tmp_path):
 def test_nothing_changed_pushes_nothing_but_still_reruns_and_yes_publishes_anyway(published):
     root, calls, _ = published
     assert run(root, "build-and-publish", "--to", "first") == 0
-    assert names(calls) == ["cli", "cli", "compare", "publications", "publications", "reproduce"]
+    assert names(calls) == ["cli", "compare", "publications", "publications", "reproduce"]
     assert [argv[-3] for name, argv in calls if name == "publications"][0] == "verify"  # verify and pull, no push
     calls.clear()
     assert run(root, "build-and-publish", "--to", "first", "--yes", "--no-check-reproduce") == 0
@@ -227,7 +231,7 @@ def test_each_check_can_be_turned_off(published):
     root, calls, _ = published
     assert run(root, "build-and-publish", "--to", "first", "--no-compare-published", "--no-check-reproduce",
                "--allow-extra-files") == 0
-    assert names(calls) == ["cli", "cli", "publications", "publications"] and "--strict" not in calls[2][1]
+    assert names(calls) == ["cli", "publications", "publications"] and "--strict" not in calls[1][1]
 
 
 @pytest.mark.parametrize("held, options, answer, code, pushed", [
@@ -264,7 +268,7 @@ def several(project, monkeypatch):
     for name, where in (("one", "first"), ("two", "second")):
         text = text.replace(f"[reports.{name}]\n", f'[reports.{name}]\nguide_location = "{where}"\n')
     config.write_text(text + '[reports.draft]\nsource = "a.py"\nslug = "draft"\ntitle = "d"\ninput_root = "../data"\n'
-                      'required_templates = []\n[locations.second]\nurl = "published/second"\nmode = "update"\n')
+                      'required_templates = []\n[locations.second]\nurl = "published/second"\nmode = "update"\nreport = "two"\n')
     return root, calls, codes
 
 
@@ -322,18 +326,18 @@ def test_reports_sharing_a_data_location_are_warned_about(several, capsys):
     assert "one and two publish their input data to the same location, inputs" in capsys.readouterr().err
 
 
-def test_a_build_prints_what_clean_exports_and_execute_printed(project, capsys):
+def test_a_build_deletes_nothing_first_and_prints_what_execute_printed(project, capsys):
     root, _, _, _ = project
     assert run(root, "build-and-publish", "--to", "first", "--no-check-reproduce") == 0
     out = capsys.readouterr().out
-    assert "running: clean-exports\nNothing to remove.\nrunning: execute\n\nRun successful\n" in out
+    assert "running: execute\n\nRun successful\n" in out and "clean" not in out
     assert f"Exports:  {root.resolve() / 'exports' / 'one'}\n" in out
 
 
 def test_a_project_without_a_run_report_is_told_so(project, capsys):
     root, _, _, _ = project
     publisher = publish_cli.Publisher(PROJECT.at(root))
-    assert publisher.execute("one") == 2 and publisher.clean_exports("one") == 2
+    assert publisher.execute("one") == 2
     assert "does not say how to run a report (run_report)" in capsys.readouterr().err
 
 

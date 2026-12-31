@@ -4,7 +4,9 @@ One list, so that sealing a run, copying it into its output folder, checking tha
 capturing or comparing a snapshot, publishing, and matching input patterns all agree on which files count. Add a pattern here to
 leave a kind of file out everywhere.
 
-These are written by the operating system, not by the report: macOS puts a `.DS_Store`
+These are written by the operating system or an open editor, not by the report. Word (`~$<name>`) and
+LibreOffice (`.~lock.<name>#`) leave a lock file beside a document while it is open, so looking at a
+report must not stop it being published. macOS puts a `.DS_Store`
 in a folder the Finder has opened, and stores a file's extended attributes in an AppleDouble
 `._<name>` file next to it on a volume that cannot hold them (FAT, exFAT, some network shares).
 A `._` file is not text, so it must not be sealed, published or read as a table.
@@ -18,7 +20,7 @@ from collections.abc import Iterable
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-IGNORE_PATTERNS: tuple[str, ...] = (".DS_Store", "._*")  # matched against a file's name, not its folder
+IGNORE_PATTERNS: tuple[str, ...] = (".DS_Store", "._*", "~$*", ".~lock.*#")  # matched against a file's name, not its folder
 
 
 def matches_ignore_patterns(path: Path | str, patterns: Iterable[str] = IGNORE_PATTERNS) -> bool:

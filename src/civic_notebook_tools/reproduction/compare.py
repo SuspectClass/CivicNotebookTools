@@ -1,10 +1,10 @@
 """Compare a published run's exports with a rerun's, with the snapshot tool's comparison engine.
 
-    poe compare-exports ../pulled/synthetic-voting                       # against the report's own exports
-    poe compare-exports ../pulled/synthetic-voting exports/other/synthetic-voting --review review.html
+    poe compare-exports ../pulled/run                                    # against the report's own exports
+    poe compare-exports ../pulled/run ../another-exports-folder --review review.html
 
 Both arguments are sealed exports folders: one a `poe publications pull` fetched, the other a run's own
-(`poe execute` leaves one in `exports/<report id>/`). A snapshot compares
+(`poe execute` leaves one in the report's exports folder). A snapshot compares
 captures, and a sealed folder is one report's exports, so each is wrapped as a one-report capture (a
 copy, in a temporary folder) and compared with the same engine: Word and PowerPoint packages by
 content (their creation times ignored), TSV files without regard to row order, images by pixels, and

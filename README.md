@@ -60,12 +60,11 @@ The `gdrive-login` and `gdrive-token` commands are `GoogleDriveCommands(PROJECT)
 (`NOTEBOOK_PROJECT_CONFIG_DIR` changes the folder).
 
 The `compare-exports`, `reproduce`, `checkout-run`, `build-and-publish` and `reproduce-published` commands
-are `ReproductionCommands`. The project says how to run and clean a report, since the runner is still its own:
+are `ReproductionCommands`. The project says how to run a report, since the runner is still its own:
 
 ```python
 class Project(PublishingProject):
     def run_report(self, report_id, *, input_root=None, output_root=None, parameters=None) -> Path: ...
-    def clean_report(self, report_id) -> list[Path]: ...
 
 class ProjectReproduction(ReproductionCommands):
     adapter_class = ProjectSnapshotAdapter

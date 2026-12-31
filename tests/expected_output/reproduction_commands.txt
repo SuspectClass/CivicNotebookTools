@@ -3,7 +3,7 @@ tool
 tool compare-exports
     --project-root | StoreAction | dest=project_root | type=Path | help=Explicit project root; defaults to the invocation directory
     baseline | StoreAction | dest=baseline | type=Path | help=Sealed exports folder to compare against, e.g. a pulled run
-    candidate | StoreAction | dest=candidate | nargs=? | type=Path | help=Sealed exports folder to check (default: the report's exports, <output_root>/<report id>)
+    candidate | StoreAction | dest=candidate | nargs=? | type=Path | help=Sealed exports folder to check (default: the report's own exports folder)
     --review | StoreAction | dest=review | type=Path | help=Write an HTML review of the differences here
 
 tool reproduce
