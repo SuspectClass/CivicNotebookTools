@@ -66,7 +66,8 @@ class Runner:
         """Refuse a notebook whose own defaults point at another report, as a copied notebook's do until edited.
 
         An automated run supplies these, but an interactive one uses them: it would read another notebook's text and
-        write into another report's exports.
+        write into another report's exports. A default of None is one the notebook leaves to the run, so it is not
+        checked.
         """
         registry = self.registry()
         defaults = registry.notebook_parameters(self.root / report.source)
@@ -76,9 +77,9 @@ class Runner:
         if "REPORT_ID" in defaults and named not in sharing:
             problems.append(f"REPORT_ID is {named!r}, expected one of {', '.join(map(repr, sharing))}")
         expected = Path(report.source).with_suffix(".ipynb").as_posix()
-        if "TEMPLATE_NOTEBOOK_PATH" in defaults and defaults["TEMPLATE_NOTEBOOK_PATH"] != expected:
+        if defaults.get("TEMPLATE_NOTEBOOK_PATH") not in (None, expected):
             problems.append(f"TEMPLATE_NOTEBOOK_PATH is {defaults['TEMPLATE_NOTEBOOK_PATH']!r}, expected {expected!r}")
-        if "OUTPUT_ROOT" in defaults:
+        if defaults.get("OUTPUT_ROOT") is not None:
             owners = [sharing[named]] if named in sharing else list(sharing.values())
             value = defaults["OUTPUT_ROOT"]
             written = (location_base(self.root, value) / value).resolve()

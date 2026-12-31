@@ -291,3 +291,20 @@ def test_a_cell_gets_the_time_asked_for_else_the_configs_else_the_projects(fake_
     assert [call["timeout"] for call in fake_run.state["calls"]] == [120, 60, 90, 30]
     with pytest.raises(ValueError, match="timeout"):
         fake_run(timeout=0)
+
+
+@pytest.mark.parametrize("cell, message", [
+    ('REPORT_ID = "other"', "REPORT_ID is 'other', expected one of 'demo'"),
+    ('TEMPLATE_NOTEBOOK_PATH = "notebooks/other.ipynb"', "expected 'notebooks/demo.ipynb'"),
+    ('OUTPUT_ROOT = "exports/other"', "expected 'exports/demo'"),
+    ('OUTPUT_ROOT = None\nTEMPLATE_NOTEBOOK_PATH = None', None),
+])
+def test_a_copied_notebook_with_another_reports_defaults_is_refused(root, cell, message):
+    (root / "notebooks" / "demo.py").write_text(f'# %% tags=["parameters"]\n{cell}\n')
+    runner_ = DemoRunner(root)
+    report = runner_.registry().report("demo")
+    if message is None:
+        runner_.check_notebook(report)
+        return
+    with pytest.raises(ValueError, match=message):
+        runner_.check_notebook(report)
