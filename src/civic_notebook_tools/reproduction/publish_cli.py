@@ -1,6 +1,7 @@
 """`poe build-and-publish` and `poe reproduce-published`: the publish and check cycle as single commands.
 
     poe build-and-publish --to official [--report ID] [--skip-build] [--dry-run] [--yes]
+        [--output-root DIR]
         [--no-compare-published] [--no-push-data] [--no-check-reproduce] [--allow-extra-files]
     poe build-and-publish --all [--skip-report ID ...]
     poe build-and-publish --report ID --report ID ...
@@ -98,6 +99,8 @@ def resume_command(args: argparse.Namespace, done: list[str], left: list[str]) -
             words += ["--report", name]
     if args.config != "config/reports.toml":
         words += ["--config", args.config]
+    if args.output_root:
+        words += ["--output-root", str(args.output_root)]
     words += [f"--{option.replace('_', '-')}" for option in
               ("skip_build", "no_compare_published", "no_push_data", "no_check_reproduce", "allow_extra_files",
                "keep", "yes") if getattr(args, option)]
@@ -109,6 +112,8 @@ class Publisher:
 
     `project` is bound to its root (`PublishingProject.at`). `publications` and `data` are the command groups the
     pushes and pulls go through, so that a project's overrides of them apply here too."""
+
+    output_root: Path | None = None  # set by --output-root: build and publish under it, not in the report's exports
 
     def __init__(self, project: PublishingProject, *, publications: publications_cli.PublicationCommands | None = None,
                  data: data_cli.DataCommands | None = None, adapter_class: type = RegistrySnapshotAdapter):
@@ -146,13 +151,14 @@ class Publisher:
         return True
 
     def exports_folder(self, report: str) -> Path:
-        """The report's exports folder (`PublishingProject.output_folder`)."""
-        return self.project.output_folder(report_entry(self.project, report))
+        """The folder the report is built into and published from (`PublishingProject.output_folder`)."""
+        return self.project.output_folder(report_entry(self.project, report), self.output_root)
 
     def execute(self, report: str) -> int:
         """Run the report into its exports folder, printing what `poe execute` prints."""
         try:
-            exports = self.project.run_report(report)
+            exports = (self.project.run_report(report) if self.output_root is None
+                       else self.project.run_report(report, output_root=self.output_root))
         except RUN_ERRORS as error:
             return self.run_failed(error)
         print("\nRun successful")
@@ -270,6 +276,7 @@ class Publisher:
     def build_and_publish(self, args: argparse.Namespace) -> int:
         """Rebuild one report as a sealed run and publish it to its location, checking first what could fail afterwards."""
         several = args.all or len(args.report) > 1
+        self.output_root = args.output_root
         if args.all and args.report:
             return refuse("--all and --report cannot be combined; use --skip-report to leave reports out")
         if args.skip_report and not args.all:
@@ -333,6 +340,9 @@ class Publisher:
         shared = ["--project-root", str(self.root), "--config", args.config, "--report", report]
         plan = {"publish": True}  # compare-published turns this off
         push = [*shared, "push", "--to", where, *([] if args.allow_extra_files else ["--strict"])]
+        # the pushes read the report's own exports unless told where this build is
+        built = [] if self.output_root is None else ["--from", str(self.exports_folder(report))]
+        push += built
         steps: list[tuple[str, Callable[[], int]]] = [] if args.skip_build else [
             ("execute", partial(self.execute, report))]
         steps.append(("check-exports", partial(self.check_exports, report, allow_extra=args.allow_extra_files)))
@@ -347,7 +357,7 @@ class Publisher:
             steps.append(("check-data", partial(self.check_data, location, report, yes=args.yes)))
         else:  # before the report, so the publication never names data that lacks the run's inputs
             publishing.add("data push")
-            data = [*shared, "push", "--to", location.data, *(["--yes"] if args.yes else [])]
+            data = [*shared, "push", "--to", location.data, *built, *(["--yes"] if args.yes else [])]
             steps.append(("data push", partial(self.data.main, data)))
         publishing.add("publications push")
         steps += [("publications push", partial(self.publications.main, push)),

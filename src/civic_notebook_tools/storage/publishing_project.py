@@ -56,18 +56,18 @@ class PublishingProject:
         # Normalized, not resolved: "../data" stays a sibling of the project.
         return Path(os.path.normpath(location_base(self.data_root, report.input_root) / report.input_root))
 
-    def output_folder(self, report: Report) -> Path:
-        """The folder a run of the report seals its exports into."""
-        return self.registry_class(self.data_root, self.config).output_directory(report)
+    def output_folder(self, report: Report, output_root: Path | None = None) -> Path:
+        """The folder a run of the report seals its exports into: its own, or `<output_root>/<report id>`."""
+        return self.registry_class(self.data_root, self.config).output_directory(report, output_root)
 
     def run_report(self, report_id: str, *, input_root: Path | None = None, output_root: Path | None = None,
                    parameters: dict | None = None) -> Path:
         """Run the report as a sealed run and return the exports folder it made, resolved. Raise if it fails.
 
-        Without `output_root` the run replaces the report's own exports (`output_folder`), as `poe execute`
-        does; with one, it writes somewhere under that folder. `input_root` is read instead of the report's data
+        The run writes `output_folder(report, output_root)`: without `output_root` it replaces the report's own
+        exports, as `poe execute` does. `input_root` is read instead of the report's data
         folder, and `parameters` are those of the run being repeated. `reproduce` and `build-and-publish` need
-        this; a project implements it with its own runner.
+        this; `runner.publishing.RunnerPublishingProject` implements it with the shared runner.
 
         `build-and-publish` deletes nothing first, so the run that replaces the report's exports must do so only
         when it succeeds: leave a failed run's folder marked failed (it cannot then be published), remove the

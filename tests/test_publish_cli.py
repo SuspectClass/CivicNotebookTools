@@ -48,13 +48,14 @@ def project(tmp_path, monkeypatch):
 
     class Project(type(PROJECT)):
         def run_report(self, report_id, **kwargs):
-            assert kwargs == {}  # as `poe execute`: the report's own settings and folders
-            calls.append(("cli", ["execute", "--report", report_id]))
+            assert set(kwargs) <= {"output_root"}  # as `poe execute`: the report's own settings
+            calls.append(("cli", ["execute", "--report", report_id,
+                                  *(["--output-root", str(kwargs["output_root"])] if kwargs else [])]))
             if codes.get("cli"):
                 raise ValueError("no")
             if report_id in codes.get("broken", ()):
                 raise RuntimeError("the notebook failed")
-            return self.output_folder(next(r for r in self.reports() if r.id == report_id))
+            return self.output_folder(next(r for r in self.reports() if r.id == report_id), kwargs.get("output_root"))
 
     commands[:] = [Reproduction(Project(), publications=Publications(), data=Data())]
 
@@ -364,3 +365,12 @@ def test_a_missing_drive_sign_in_stops_before_anything_is_built(url, tmp_path, m
     publisher = publish_cli.Publisher.__new__(publish_cli.Publisher)
     assert publisher.preflight(None, "demo", "there", SimpleNamespace(url=url)) != 0
     assert "sign in first" in capsys.readouterr().err
+
+
+def test_an_output_root_is_built_into_and_published_from(project):
+    root, calls = project[0], project[1]
+    assert run(root, "build-and-publish", "--to", "first", "--output-root", "out", "--yes") == 0
+    built = str(root.resolve() / "out" / "one")
+    assert ("cli", ["execute", "--report", "one", "--output-root", "out"]) in calls
+    [push] = [argv for name, argv in calls if name == "publications" and "push" in argv]
+    assert push[push.index("--from") + 1] == built

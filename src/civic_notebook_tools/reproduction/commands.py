@@ -169,7 +169,9 @@ class ReproductionCommands(CommandGroup):
         parser.add_argument("--skip-report", action="append", default=[],
                             help="With --all: leave this report out (repeatable)")
         _common(parser)
-        parser.add_argument("--skip-build", action="store_true", help="Publish what is already in the report's exports folder")
+        parser.add_argument("--output-root", type=Path,
+                            help="Build into <DIR>/<report id> and publish from there, leaving the report's exports alone")
+        parser.add_argument("--skip-build", action="store_true", help="Publish what is already built, without running the report")
         parser.add_argument("--no-compare-published", action="store_true",
                             help="Do not compare with what the location holds now; publish without that question")
         parser.add_argument("--no-push-data", action="store_true",
