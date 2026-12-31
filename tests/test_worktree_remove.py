@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from notebook_project import worktree_remove as wr
+from civic_notebook_tools.devtools import worktree_remove as wr
 
 
 def git(cwd: Path, *args: str) -> str:

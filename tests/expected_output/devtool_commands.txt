@@ -1,0 +1,12 @@
+tool
+
+tool hygiene
+    --project-root | StoreAction | dest=project_root | type=Path | help=Project root (default: the current directory)
+
+tool versions
+    --project-root | StoreAction | dest=project_root | type=Path | help=Project root (default: the current directory)
+
+tool worktree-remove
+    target | StoreAction | dest=target | metavar=NAME_OR_PATH | help=a folder under .claude/worktrees, or a path
+    --force | StoreTrueAction | dest=force | nargs=0 | help=remove even with uncommitted changes
+    --delete-branch | StoreTrueAction | dest=delete_branch | nargs=0 | help=also run git branch -d on its branch

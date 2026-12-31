@@ -56,6 +56,44 @@ class CommandGroup:
         return self.run(parser.parse_args(argv))
 
 
+class CommandSet(CommandGroup):
+    """Several top-level commands from one group.
+
+    A subclass names them in `command_names` and describes them in `summaries`. Each has a `configure_<name>`
+    method that adds its arguments and a `run_<name>` method that returns the exit status; override either
+    (`clean-up` is `configure_clean_up` and `run_clean_up`).
+    """
+
+    command_names: tuple[str, ...]
+    summaries: dict[str, str]
+
+    def options(self, command: str) -> dict:
+        """The keyword arguments of the command's parser."""
+        return {"description": self.summaries[command]}
+
+    def add_command(self, command: str, parser: argparse.ArgumentParser) -> None:
+        getattr(self, "configure_" + command.replace("-", "_"))(parser)
+        parser.set_defaults(group=self, run_command=command)
+
+    def add_commands(self, commands) -> None:
+        for command in self.command_names:
+            self.add_command(command, commands.add_parser(command, help=self.summaries[command],
+                                                          **self.options(command)))
+
+    def parse(self, parser: argparse.ArgumentParser, argv: list[str] | None) -> argparse.Namespace:
+        """Override for a command that passes arguments on to another program."""
+        return parser.parse_args(argv)
+
+    def run_command(self, command: str, argv: list[str] | None = None) -> int:
+        parser = argparse.ArgumentParser(prog=command, **self.options(command))
+        self.add_command(command, parser)
+        return self.run(self.parse(parser, argv))
+
+    def run(self, args: argparse.Namespace) -> int:
+        status: int = getattr(self, "run_" + args.run_command.replace("-", "_"))(args)
+        return status
+
+
 class CommandLine:
     """The command groups a project chose."""
 

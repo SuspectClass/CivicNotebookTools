@@ -11,12 +11,10 @@ worktree without its own pyproject.toml would make `poetry env remove --all` del
 That, a locked worktree, a worktree folder that is already gone, and a detached HEAD whose commit is on no local or remote branch
 are all refused before Poetry runs.
 
-    python -m notebook_project.worktree_remove NAME_OR_PATH [--force] [--delete-branch]
+`DevToolCommands` in `commands.py` is the `worktree-remove` command; `remove` does the work.
 """
-import argparse
 import os
 import subprocess
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -161,21 +159,3 @@ def remove(name_or_path: str, cwd: Path, *, force: bool = False, delete_branch: 
         return
     deleted = git(['branch', '-d', target.branch], cwd)
     print(deleted.output if deleted.returncode == 0 else f'Kept branch {target.branch}: {deleted.output}')
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description='Remove a linked Git worktree and its Poetry environment.')
-    parser.add_argument('target', metavar='NAME_OR_PATH', help='a folder under .claude/worktrees, or a path')
-    parser.add_argument('--force', action='store_true', help='remove even with uncommitted changes')
-    parser.add_argument('--delete-branch', action='store_true', help='also run git branch -d on its branch')
-    args = parser.parse_args(argv)
-    try:
-        remove(args.target, Path.cwd(), force=args.force, delete_branch=args.delete_branch)
-    except RefusedError as error:
-        print(error, file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == '__main__':
-    sys.exit(main())

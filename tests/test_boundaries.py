@@ -10,7 +10,9 @@ ALLOWED = {"project": set(), "provenance": {"project"}, "authoring": {"project",
            "storage": {"commands", "project", "provenance"},
            "gdrive": {"commands", "storage"},
            "reproduction": {"commands", "project", "provenance", "snapshot", "storage"},
-           "runner": {"commands", "project", "provenance", "snapshot", "storage"}}
+           "runner": {"commands", "project", "provenance", "snapshot", "storage"},
+           "notebooks": {"commands", "project", "snapshot"},
+           "devtools": {"commands", "snapshot"}}
 TOP_THIRD_PARTY = {"authoring": {"IPython", "matplotlib"},
                    "snapshot": {"ipykernel", "jupytext", "papermill"}}  # module -> what its extra provides for the whole module
 LAZY_THIRD_PARTY = {"jupytext", "nbformat", "pandas", "PIL"}  # imported inside a function or for type checking only

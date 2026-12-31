@@ -9,6 +9,7 @@ dependencies = []  # `project` and `provenance` use only the standard library; o
 [project.optional-dependencies]
 runner = ["jupytext>=1.17,<2"]  # reading a notebook's parameter defaults
 authoring = ["ipython>=8,<10", "matplotlib>=3.9,<4", "nbformat>=5.10,<6"]
+notebooks = ["jupytext>=1.17,<2", "nbformat>=5.10,<6"]  # writing working copies and syncing them
 snapshot = ["ipykernel>=6.29,<8", "jupytext>=1.17,<2", "papermill>=2.6,<3", "pillow>=10"]  # running notebooks and comparing outputs
 gdrive = ["google-api-python-client>=2,<3", "google-auth-oauthlib>=1,<2"]  # publishing to Google Drive
 
