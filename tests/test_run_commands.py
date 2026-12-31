@@ -72,3 +72,13 @@ def test_the_publishing_projects_run_is_the_runners(root, ran):
     project = Project().at(root)
     project.run_report("demo", output_root=Path("out"))
     assert ran == [("demo", {"input_root": None, "output_root": Path("out"), "parameters": None})]
+
+
+def test_clean_exports_needs_the_report_it_is_to_delete(root, capsys):
+    for name in ("demo", "second"):
+        (root / "exports" / name).mkdir(parents=True)
+    with pytest.raises(SystemExit):
+        run(root, "clean-exports")
+    assert "required: --report" in capsys.readouterr().err
+    assert run(root, "clean-exports", "--report", "second") == 0
+    assert [p.name for p in (root / "exports").iterdir()] == ["demo"]

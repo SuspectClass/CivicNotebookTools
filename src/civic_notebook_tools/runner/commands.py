@@ -26,7 +26,7 @@ class RunCommands(CommandGroup):
     command_names = ("execute", "clean-exports")
     summaries = {
         "execute": "Run every report (or one with --report) in a fresh kernel, into <output_root>/<report>/",
-        "clean-exports": "Delete the output directories of the configured reports (all, or one with --report)",
+        "clean-exports": "Delete one report's output directory",
     }
     runner_class: type[Runner] = Runner
 
@@ -113,7 +113,7 @@ class RunCommands(CommandGroup):
 
     def configure_clean_exports(self, parser):
         self.configure_common(parser)
-        parser.add_argument("--report", help="Only this report (default: every configured report)")
+        parser.add_argument("--report", required=True, help="The report whose output directory is deleted")
 
     def run_clean_exports(self, args) -> int:
         removed = self.runner(args).clean_exports(args.report)
