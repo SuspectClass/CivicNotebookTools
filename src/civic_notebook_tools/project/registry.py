@@ -63,7 +63,8 @@ class ReportRegistry:
     def entries(self) -> list[dict]:
         """The registry's raw report tables, each with its `id` (see `report_entries`)."""
         with (self.root / self.config).open("rb") as stream:
-            return report_entries(tomllib.load(stream))
+            data = tomllib.load(stream)
+        return report_entries(data) if "reports" in data else []  # `check_reports` says there are none
 
     def make_report(self, entry: dict) -> Report:
         """One entry as a checked report. Override, calling ``super()``, to check a subclass's fields."""
@@ -120,7 +121,7 @@ class ReportRegistry:
             try:
                 values[statement.targets[0].id] = ast.literal_eval(statement.value)
             except (ValueError, TypeError) as error:
-                raise ValueError("Notebook parameter defaults must be literals") from error
+                raise ValueError(f"Notebook parameter defaults must be literals: {statement.targets[0].id}") from error
         return values
 
     def effective_parameters(self, report: Report, overrides: dict | None = None) -> dict:
