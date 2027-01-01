@@ -1,0 +1,17 @@
+tool
+
+tool execute
+    --project-root | StoreAction | dest=project_root | type=Path | help=Project root (default: the current directory)
+    --config | StoreAction | dest=config | default=config/reports.toml | help=Report config, relative to the project root (default: config/reports.toml)
+    --report | StoreAction | dest=report | help=Only this report (default: every configured report)
+    --input-root | StoreAction | dest=input_root | type=Path | help=Read the inputs here (default: the report's input_root)
+    --output-root | StoreAction | dest=output_root | type=Path | help=Where report directories go (default: the report's own exports)
+    --no-git | StoreTrueAction | dest=no_git | nargs=0 | help=Do not record Git provenance (for a broken Git)
+    --no-lock-check | StoreTrueAction | dest=no_lock_check | nargs=0 | help=Run even if the installed packages differ from poetry.lock
+    --parameters | StoreAction | dest=parameters | default={} | help=JSON object of declared non-secret report parameters
+    --timeout | StoreAction | dest=timeout | type=int | help=Seconds a notebook cell may run (default: [snapshot] timeout in the config, else the project's)
+
+tool clean-exports
+    --project-root | StoreAction | dest=project_root | type=Path | help=Project root (default: the current directory)
+    --config | StoreAction | dest=config | default=config/reports.toml | help=Report config, relative to the project root (default: config/reports.toml)
+    --report | StoreAction | dest=report | help=The report whose output directory is deleted

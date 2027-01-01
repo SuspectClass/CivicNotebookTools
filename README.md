@@ -10,13 +10,14 @@ Tools for reproducible data notebooks. Experimental: interfaces may still change
 | `civic_notebook_tools.snapshot` | Capture, review, compare and accept reproducible report snapshots | `commands`, `project`, `provenance` |
 | `civic_notebook_tools.storage` | Publish a run and its input data to named locations, fetch them back, and keep their history | `commands`, `project`, `provenance` |
 | `civic_notebook_tools.reproduction` | Compare a published run with a rerun, rerun it from its code and data, and publish with those checks | `commands`, `project`, `provenance`, `snapshot`, `storage` |
+| `civic_notebook_tools.runner` | Run reports into their exports, and delete them | `commands`, `project`, `provenance`, `snapshot`, `storage` |
 | `civic_notebook_tools.gdrive` | Google Drive as a place to publish to, and the sign-in commands | `commands`, `storage` |
 | `civic_notebook_tools.authoring` | What a notebook writes into a report: saved outputs, numbered tables, figures, Markdown templates | `project`, `provenance` |
 
 `project`, `provenance` and `storage` use only the standard library. Reading a notebook's parameter defaults
 needs the `runner` extra, and `authoring` needs the `authoring` extra (its table contracts and text
 rendering work without it). `snapshot` needs the `snapshot` extra, and `gdrive` needs the `gdrive`
-extra to connect to Google. `reproduction` needs what `snapshot` does.
+extra to connect to Google. `reproduction` and `runner` need what `snapshot` does.
 
 The `snapshot` command is `SnapshotCommands`, run with a project's `RegistrySnapshotAdapter`:
 
@@ -59,13 +60,29 @@ The `gdrive-login` and `gdrive-token` commands are `GoogleDriveCommands(PROJECT)
 `civic_notebook_tools.gdrive.commands`. Each person's sign-in is kept in `~/.config/notebook-project`
 (`NOTEBOOK_PROJECT_CONFIG_DIR` changes the folder).
 
-The `compare-exports`, `reproduce`, `checkout-run`, `build-and-publish` and `reproduce-published` commands
-are `ReproductionCommands`. The project says how to run a report, since the runner is still its own:
+The `execute` and `clean-exports` commands are `RunCommands`. They run reports with a `Runner`, and
+`RunnerPublishingProject` uses the same one for `reproduce` and `build-and-publish`:
 
 ```python
-class Project(PublishingProject):
-    def run_report(self, report_id, *, input_root=None, output_root=None, parameters=None) -> Path: ...
+class ProjectRunner(Runner):
+    adapter_class = ProjectSnapshotAdapter   # override Runner's methods for what a project does differently
 
+class ProjectRun(RunCommands):
+    runner_class = ProjectRunner
+
+class Project(RunnerPublishingProject):
+    registry_class = Registry
+
+    def runner(self):
+        return ProjectRunner(self.code_root, self.config)
+
+COMMANDS = CommandLine([..., ProjectRun()])
+```
+
+The `compare-exports`, `reproduce`, `checkout-run`, `build-and-publish` and `reproduce-published` commands
+are `ReproductionCommands`:
+
+```python
 class ProjectReproduction(ReproductionCommands):
     adapter_class = ProjectSnapshotAdapter
 

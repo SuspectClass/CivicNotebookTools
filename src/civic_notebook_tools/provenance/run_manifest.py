@@ -112,3 +112,10 @@ def unlisted_files(destination: Path, produced: dict[str, str]) -> list[str]:
     return sorted(path.relative_to(destination).as_posix() for path in destination.rglob("*")
                   if path.is_file() and not matches_ignore_patterns(path) and path.name != MANIFEST_FILE
                   and path.relative_to(destination).as_posix() not in produced)
+
+
+def commit_summary(folder: Path) -> str | None:
+    """The commit a sealed exports folder was made from, and whether the tree was clean, for the closing lines."""
+    git = (read_manifest(folder) or {}).get("git") or {}
+    commit = git.get("commit")
+    return f"{str(commit)[:7]} ({'clean' if git.get('clean') else 'unclean'})" if commit else None
