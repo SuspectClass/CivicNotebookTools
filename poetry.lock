@@ -256,7 +256,7 @@ files = [
     {file = "attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"},
     {file = "attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\" or python_version < \"3.14\" and (extra == \"snapshot\" or extra == \"runner\" or extra == \"authoring\")"}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or python_version < \"3.14\" and (extra == \"snapshot\" or extra == \"runner\" or extra == \"notebooks\" or extra == \"authoring\")"}
 
 [[package]]
 name = "certifi"
@@ -994,7 +994,7 @@ files = [
     {file = "fastjsonschema-2.22.3-py3-none-any.whl", hash = "sha256:f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43"},
     {file = "fastjsonschema-2.22.3.tar.gz", hash = "sha256:8330c91b027dcf941efcb7b1f0998515ff95d177ea15bbabdfe8671965620901"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.extras]
 devel = ["colorama", "json-spec", "jsonschema", "pylint", "pytest", "pytest-benchmark", "pytest-cache", "validictory"]
@@ -1562,7 +1562,7 @@ files = [
     {file = "jsonschema-4.26.0-py3-none-any.whl", hash = "sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"},
     {file = "jsonschema-4.26.0.tar.gz", hash = "sha256:0c26707e2efad8aa1bfc5b7ce170f3fccc2e4918ff85989ba9ffa9facb2be326"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.dependencies]
 attrs = ">=22.2.0"
@@ -1585,7 +1585,7 @@ files = [
     {file = "jsonschema_specifications-2025.9.1-py3-none-any.whl", hash = "sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"},
     {file = "jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.dependencies]
 referencing = ">=0.31.0"
@@ -1627,7 +1627,7 @@ files = [
     {file = "jupyter_core-5.9.1-py3-none-any.whl", hash = "sha256:ebf87fdc6073d142e114c72c9e29a9d7ca03fad818c5d300ce2adc1fb0743407"},
     {file = "jupyter_core-5.9.1.tar.gz", hash = "sha256:4d09aaff303b9566c3ce657f580bd089ff5c91f5f89cf7d8846c3cdf465b5508"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.dependencies]
 platformdirs = ">=2.5"
@@ -1648,7 +1648,7 @@ files = [
     {file = "jupytext-1.19.8-py3-none-any.whl", hash = "sha256:b79a6d27cb865a10a8301745cd8bafe97efd8f7e2bd06f05598ec10d805ab13b"},
     {file = "jupytext-1.19.8.tar.gz", hash = "sha256:ba399ad73f3e25800852c58c70abebf97f1ff3d737a7a967e52724ca2fc73716"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\""}
 
 [package.dependencies]
 markdown-it-py = ">=1.0"
@@ -1967,7 +1967,7 @@ files = [
     {file = "markdown_it_py-4.4.0-py3-none-any.whl", hash = "sha256:54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad"},
     {file = "markdown_it_py-4.4.0.tar.gz", hash = "sha256:fd3818d620986c906b06e15cd8d2013a55fe58c948ce1fe6f2ebf926145a0503"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\""}
 
 [package.dependencies]
 mdurl = ">=0.1,<1.0"
@@ -2248,7 +2248,7 @@ files = [
     {file = "mdit_py_plugins-0.8.0-py3-none-any.whl", hash = "sha256:f8a0ef23a46fd7f647512f9df77b66aefeabd9909ac0fa384ccfa5619c06f31d"},
     {file = "mdit_py_plugins-0.8.0.tar.gz", hash = "sha256:7a6e8cfb7e01906ea60ac6d81b2375090a06e32484fcf2f6aa55dd56b00c3c26"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\""}
 
 [package.dependencies]
 markdown-it-py = ">=3.0.0,<5.0.0"
@@ -2269,7 +2269,7 @@ files = [
     {file = "mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"},
     {file = "mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\""}
 
 [[package]]
 name = "multidict"
@@ -2551,7 +2551,7 @@ files = [
     {file = "nbformat-5.11.1-py3-none-any.whl", hash = "sha256:cc6698fa75f4fab8755ead786317815f13a6fee3b53311c0abb1a8b51d52f7ec"},
     {file = "nbformat-5.11.1.tar.gz", hash = "sha256:32d4521c68c6e7d5b29c76defaeed9f42ea733142b9b19f88277ce10390b9c4d"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.dependencies]
 fastjsonschema = ">=2.15"
@@ -2797,7 +2797,7 @@ files = [
     {file = "packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"},
     {file = "packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [[package]]
 name = "pandas"
@@ -3100,7 +3100,7 @@ files = [
     {file = "platformdirs-4.16.0-py3-none-any.whl", hash = "sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18"},
     {file = "platformdirs-4.16.0.tar.gz", hash = "sha256:95b650a05a7ff99a7b1dc618e19ae3fd4711431d0bd42fef3ece7d4014b6a2ef"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [[package]]
 name = "pluggy"
@@ -3630,7 +3630,7 @@ files = [
     {file = "pyyaml-6.0.5-cp315-cp315t-win_arm64.whl", hash = "sha256:36eb9133875df9c67a76d2896f6ca8bfd02202e7b1b133ded8986c585e7a02a3"},
     {file = "pyyaml-6.0.5.tar.gz", hash = "sha256:0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\""}
 
 [[package]]
 name = "pyzmq"
@@ -3749,7 +3749,7 @@ files = [
     {file = "referencing-0.37.0-py3-none-any.whl", hash = "sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"},
     {file = "referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.dependencies]
 attrs = ">=22.2.0"
@@ -3936,7 +3936,7 @@ files = [
     {file = "rpds_py-2026.9.1-pp312-pypy312_pp80-macosx_11_0_arm64.whl", hash = "sha256:b242c27c8f836305a4a72df9cdd564386ac57b807bd252a063223331c9316b37"},
     {file = "rpds_py-2026.9.1.tar.gz", hash = "sha256:4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [[package]]
 name = "ruff"
@@ -4091,7 +4091,7 @@ files = [
     {file = "traitlets-5.16.1-py3-none-any.whl", hash = "sha256:f775618166caa0396c8e337099240f2bd3e5e917d203b2e6fbe21a58d3cb1f6b"},
     {file = "traitlets-5.16.1.tar.gz", hash = "sha256:ed900c2b631aa3a112811139fa97b8d2c3bad5e989656bba4b7e52c7852c18c1"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
 
 [package.extras]
 docs = ["myst-parser", "pydata-sphinx-theme", "sphinx"]
@@ -4108,7 +4108,7 @@ files = [
     {file = "typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"},
     {file = "typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5"},
 ]
-markers = {main = "extra == \"snapshot\" or extra == \"gdrive\" or (extra == \"snapshot\" or extra == \"gdrive\" or extra == \"runner\" or extra == \"authoring\") and python_version < \"3.13\""}
+markers = {main = "extra == \"snapshot\" or extra == \"gdrive\" or (extra == \"snapshot\" or extra == \"gdrive\" or extra == \"runner\" or extra == \"notebooks\" or extra == \"authoring\") and python_version < \"3.13\""}
 
 [[package]]
 name = "tzdata"
@@ -4371,10 +4371,11 @@ propcache = ">=0.2.1"
 [extras]
 authoring = ["ipython", "matplotlib", "nbformat"]
 gdrive = ["google-api-python-client", "google-auth-oauthlib"]
+notebooks = ["jupytext", "nbformat"]
 runner = ["jupytext"]
 snapshot = ["ipykernel", "jupytext", "papermill", "pillow"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11"
-content-hash = "f431b28ebbd5fd7a5002bfc02973b5eb800cabb89fc5040b3f63e5ffd4760979"
+content-hash = "be551e8e82c36df7aa6d933603b47ad0b2afe58a5bafe31d448d5dbc6b3427aa"
