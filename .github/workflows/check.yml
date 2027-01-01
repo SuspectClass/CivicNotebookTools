@@ -23,4 +23,5 @@ jobs:
       - run: poetry env use "$(which python)"
       - run: poetry check --lock
       - run: poetry install
+      - run: sudo apt-get update && sudo apt-get install -y pandoc  # the export tests write Word files
       - run: poetry run poe check

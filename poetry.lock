@@ -239,7 +239,7 @@ files = [
     {file = "asttokens-3.0.2-py3-none-any.whl", hash = "sha256:9da13157f5b28becde0bd374fc677dcd3c290614264eff096f167c469cd9f933"},
     {file = "asttokens-3.0.2.tar.gz", hash = "sha256:3ecdbd8f2cc195f53ccada3a613538bb5f9ef6f6869129f13e03c30a677b8fe2"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.extras]
 astroid = ["astroid (>=2,<5)"]
@@ -256,7 +256,31 @@ files = [
     {file = "attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"},
     {file = "attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or python_version < \"3.14\" and (extra == \"snapshot\" or extra == \"runner\" or extra == \"notebooks\" or extra == \"authoring\")"}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\" or python_version < \"3.14\" and (extra == \"snapshot\" or extra == \"runner\" or extra == \"notebooks\" or extra == \"authoring\" or extra == \"export\")"}
+
+[[package]]
+name = "beautifulsoup4"
+version = "4.15.0"
+description = "Screen-scraping library"
+optional = false
+python-versions = ">=3.7.0"
+groups = ["main", "dev"]
+files = [
+    {file = "beautifulsoup4-4.15.0-py3-none-any.whl", hash = "sha256:d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9"},
+    {file = "beautifulsoup4-4.15.0.tar.gz", hash = "sha256:288e3ca7d54b06f2ac191970bc275c1939cb46d450b255bf6718b04aa37ab4f7"},
+]
+markers = {main = "extra == \"export\""}
+
+[package.dependencies]
+soupsieve = ">=1.6.1"
+typing-extensions = ">=4.0.0"
+
+[package.extras]
+cchardet = ["cchardet"]
+chardet = ["chardet"]
+charset-normalizer = ["charset-normalizer"]
+html5lib = ["html5lib"]
+lxml = ["lxml"]
 
 [[package]]
 name = "certifi"
@@ -380,7 +404,7 @@ files = [
     {file = "cffi-2.1.1-cp315-cp315t-win_arm64.whl", hash = "sha256:d18e5ac0f2f03f4f518d3e23db0f0cad7faa1da8620e9c09461d443bbf6e6692"},
     {file = "cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be"},
 ]
-markers = {main = "platform_python_implementation != \"PyPy\" and implementation_name == \"pypy\" and (extra == \"snapshot\" or extra == \"gdrive\") or platform_python_implementation != \"PyPy\" and extra == \"gdrive\" or implementation_name == \"pypy\" and extra == \"snapshot\"", dev = "platform_python_implementation != \"PyPy\" or implementation_name == \"pypy\""}
+markers = {main = "platform_python_implementation != \"PyPy\" and implementation_name == \"pypy\" and (extra == \"snapshot\" or extra == \"export\" or extra == \"gdrive\") or platform_python_implementation != \"PyPy\" and extra == \"gdrive\" or (extra == \"snapshot\" or extra == \"export\") and implementation_name == \"pypy\"", dev = "platform_python_implementation != \"PyPy\" or implementation_name == \"pypy\""}
 
 [package.dependencies]
 pycparser = {version = "*", markers = "implementation_name != \"PyPy\""}
@@ -604,7 +628,7 @@ files = [
     {file = "colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"},
     {file = "colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44"},
 ]
-markers = {main = "sys_platform == \"win32\" and (extra == \"snapshot\" or extra == \"authoring\") or extra == \"snapshot\" and platform_system == \"Windows\"", dev = "platform_system == \"Windows\" or sys_platform == \"win32\""}
+markers = {main = "sys_platform == \"win32\" and (extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\") or extra == \"snapshot\" and platform_system == \"Windows\"", dev = "platform_system == \"Windows\" or sys_platform == \"win32\""}
 
 [[package]]
 name = "comm"
@@ -943,6 +967,19 @@ files = [
 markers = {main = "extra == \"snapshot\""}
 
 [[package]]
+name = "defusedxml"
+version = "0.7.1"
+description = "XML bomb protection for Python stdlib modules"
+optional = false
+python-versions = ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*"
+groups = ["main", "dev"]
+files = [
+    {file = "defusedxml-0.7.1-py2.py3-none-any.whl", hash = "sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61"},
+    {file = "defusedxml-0.7.1.tar.gz", hash = "sha256:1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69"},
+]
+markers = {main = "extra == \"export\""}
+
+[[package]]
 name = "distlib"
 version = "0.4.5"
 description = "Distribution utilities"
@@ -978,7 +1015,7 @@ files = [
     {file = "executing-2.3.0-py3-none-any.whl", hash = "sha256:736e859c9f8701f11fcf516856f26f562e04776387824b43a35a1dfe21c84122"},
     {file = "executing-2.3.0.tar.gz", hash = "sha256:15919cb5d667e5cb4e099511971d00d659573fff2dd5c4e6cd8b71636c7858d2"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.extras]
 tests = ["asttokens (>=2.1.0)", "coverage-enable-subprocess", "coverage[toml]", "ipython", "littleutils", "pysource-minimize (>=0.10.1)", "pytest", "rich ; python_version >= \"3.11\""]
@@ -994,7 +1031,7 @@ files = [
     {file = "fastjsonschema-2.22.3-py3-none-any.whl", hash = "sha256:f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43"},
     {file = "fastjsonschema-2.22.3.tar.gz", hash = "sha256:8330c91b027dcf941efcb7b1f0998515ff95d177ea15bbabdfe8671965620901"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.extras]
 devel = ["colorama", "json-spec", "jsonschema", "pylint", "pytest", "pytest-benchmark", "pytest-cache", "validictory"]
@@ -1474,7 +1511,7 @@ files = [
     {file = "ipython-9.19.1-py3-none-any.whl", hash = "sha256:06158707d8bb83f0bb0f03cc358de185dcf2fe99187bbce03e9971c22616a7c5"},
     {file = "ipython-9.19.1.tar.gz", hash = "sha256:8d717edbe293adcb1b9fdeaad7ccfb1573f62d91bc10f0ae62604dbf31e6acac"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.dependencies]
 colorama = {version = ">=0.4.4", markers = "sys_platform == \"win32\""}
@@ -1508,7 +1545,7 @@ files = [
     {file = "ipython_pygments_lexers-1.2.0-py3-none-any.whl", hash = "sha256:6e3bff09c54a4f39050fcf99b4da5e07442831ba14cd1d1537728adf5222ad1f"},
     {file = "ipython_pygments_lexers-1.2.0.tar.gz", hash = "sha256:d610f5400a7a0d81db15fb96b0a066d422b574b1f1af7c93910435b5f4a34d68"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.dependencies]
 pygments = ">=2.14"
@@ -1524,7 +1561,7 @@ files = [
     {file = "jedi-0.20.2-py2.py3-none-any.whl", hash = "sha256:cd9f187fc3e25f7ebe0f512b436369db1f9d8b7c242a0b23159a7c0fd012fb1b"},
     {file = "jedi-0.20.2.tar.gz", hash = "sha256:51e9459f2384f89b4e5cf3da17f542bfaf83ff33291ff06ef675afdcbf2a8301"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.dependencies]
 parso = ">=0.8.7,<0.9.0"
@@ -1539,11 +1576,12 @@ version = "3.1.6"
 description = "A very fast and expressive template engine."
 optional = false
 python-versions = ">=3.7"
-groups = ["dev"]
+groups = ["main", "dev"]
 files = [
     {file = "jinja2-3.1.6-py3-none-any.whl", hash = "sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"},
     {file = "jinja2-3.1.6.tar.gz", hash = "sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d"},
 ]
+markers = {main = "extra == \"export\""}
 
 [package.dependencies]
 MarkupSafe = ">=2.0"
@@ -1562,7 +1600,7 @@ files = [
     {file = "jsonschema-4.26.0-py3-none-any.whl", hash = "sha256:d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"},
     {file = "jsonschema-4.26.0.tar.gz", hash = "sha256:0c26707e2efad8aa1bfc5b7ce170f3fccc2e4918ff85989ba9ffa9facb2be326"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.dependencies]
 attrs = ">=22.2.0"
@@ -1585,7 +1623,7 @@ files = [
     {file = "jsonschema_specifications-2025.9.1-py3-none-any.whl", hash = "sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"},
     {file = "jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.dependencies]
 referencing = ">=0.31.0"
@@ -1601,7 +1639,7 @@ files = [
     {file = "jupyter_client-8.10.0-py3-none-any.whl", hash = "sha256:5f73f24f22fa25192cfff6b23c051932a2473a797b05734aff495b392103e14e"},
     {file = "jupyter_client-8.10.0.tar.gz", hash = "sha256:9f7116294dca55f1785be880057d44544db9b1567718d92cb33c58886afb9497"},
 ]
-markers = {main = "extra == \"snapshot\""}
+markers = {main = "extra == \"snapshot\" or extra == \"export\""}
 
 [package.dependencies]
 jupyter-core = ">=5.1"
@@ -1627,7 +1665,7 @@ files = [
     {file = "jupyter_core-5.9.1-py3-none-any.whl", hash = "sha256:ebf87fdc6073d142e114c72c9e29a9d7ca03fad818c5d300ce2adc1fb0743407"},
     {file = "jupyter_core-5.9.1.tar.gz", hash = "sha256:4d09aaff303b9566c3ce657f580bd089ff5c91f5f89cf7d8846c3cdf465b5508"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.dependencies]
 platformdirs = ">=2.5"
@@ -1636,6 +1674,19 @@ traitlets = ">=5.3"
 [package.extras]
 docs = ["intersphinx-registry", "myst-parser", "pydata-sphinx-theme", "sphinx-autodoc-typehints", "sphinxcontrib-spelling", "traitlets"]
 test = ["ipykernel", "pre-commit", "pytest (<9)", "pytest-cov", "pytest-timeout"]
+
+[[package]]
+name = "jupyterlab-pygments"
+version = "0.3.0"
+description = "Pygments theme using JupyterLab CSS variables"
+optional = false
+python-versions = ">=3.8"
+groups = ["main", "dev"]
+files = [
+    {file = "jupyterlab_pygments-0.3.0-py3-none-any.whl", hash = "sha256:841a89020971da1d8693f1a99997aefc5dc424bb1b251fd6322462a1b8842780"},
+    {file = "jupyterlab_pygments-0.3.0.tar.gz", hash = "sha256:721aca4d9029252b11cfa9d185e5b5af4d54772bb8072f9b7036f4170054d35d"},
+]
+markers = {main = "extra == \"export\""}
 
 [[package]]
 name = "jupytext"
@@ -1988,7 +2039,7 @@ version = "3.0.4"
 description = "Safely add untrusted strings to HTML/XML markup."
 optional = false
 python-versions = ">=3.9"
-groups = ["dev"]
+groups = ["main", "dev"]
 files = [
     {file = "markupsafe-3.0.4-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:dd8ea6ebee7aedbf7c749fa80521d9ccf1ba473e0d1e14805caafbaad281c889"},
     {file = "markupsafe-3.0.4-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:dff05cb7016dff1e9fd68f4122c127b65dfc59de5306cfb7ad92f956f230bee2"},
@@ -2142,6 +2193,7 @@ files = [
     {file = "markupsafe-3.0.4-cp39-cp39-win_arm64.whl", hash = "sha256:6669c1bf34080161ce49c589cc512ef24d4c704ac9d2b2d3667f519c60418378"},
     {file = "markupsafe-3.0.4.tar.gz", hash = "sha256:2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6"},
 ]
+markers = {main = "extra == \"export\""}
 
 [[package]]
 name = "matplotlib"
@@ -2229,7 +2281,7 @@ files = [
     {file = "matplotlib_inline-0.2.2-py3-none-any.whl", hash = "sha256:3c821cf1c209f59fb2d2d64abbf5b23b67bcb2210d663f9918dd851c6da1fcf6"},
     {file = "matplotlib_inline-0.2.2.tar.gz", hash = "sha256:72f3fe8fce36b70d4a5b612f899090cd0401deddc4ea90e1572b9f4bfb058c79"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.dependencies]
 traitlets = "*"
@@ -2270,6 +2322,19 @@ files = [
     {file = "mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba"},
 ]
 markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\""}
+
+[[package]]
+name = "mistune"
+version = "3.4.0"
+description = "A sane and fast Markdown parser with useful plugins and renderers"
+optional = false
+python-versions = ">=3.10"
+groups = ["main", "dev"]
+files = [
+    {file = "mistune-3.4.0-py3-none-any.whl", hash = "sha256:d03cec4c8620f21517a996d82d14f3b59c30d79bda2cc6c56bd32b839f18ce6b"},
+    {file = "mistune-3.4.0.tar.gz", hash = "sha256:2eaf7952af928ca8d33b779762effc1da517b62c6ad85ec8ca957e3b07b9782a"},
+]
+markers = {main = "extra == \"export\""}
 
 [[package]]
 name = "multidict"
@@ -2527,7 +2592,7 @@ files = [
     {file = "nbclient-0.11.0-py3-none-any.whl", hash = "sha256:ef7fa0d59d6e1d41103933d8a445a18d5de860ca6b613b87b8574accdb3c2895"},
     {file = "nbclient-0.11.0.tar.gz", hash = "sha256:04a134a5b087f2c5887f228aca155db50169b8cd9334dee6942c8e927e56081a"},
 ]
-markers = {main = "extra == \"snapshot\""}
+markers = {main = "extra == \"snapshot\" or extra == \"export\""}
 
 [package.dependencies]
 jupyter-client = ">=7.0.0"
@@ -2541,6 +2606,45 @@ docs = ["autodoc-traits", "flaky", "ipykernel (>=6.19.3)", "ipython", "ipywidget
 test = ["flaky", "ipykernel (>=6.19.3)", "ipython", "ipywidgets", "nbconvert (>=7.1.0)", "pytest (>=9.0.1,<10)", "pytest-asyncio (>=1.3.0)", "pytest-cov (>=4.0)", "testpath", "xmltodict"]
 
 [[package]]
+name = "nbconvert"
+version = "7.18.0"
+description = "Convert Jupyter Notebooks (.ipynb files) to other formats."
+optional = false
+python-versions = ">=3.11"
+groups = ["main", "dev"]
+files = [
+    {file = "nbconvert-7.18.0-py3-none-any.whl", hash = "sha256:c4162cfa558ac93d9db35accbb5cf0519ec535e68815330a0953223fea8ed46d"},
+    {file = "nbconvert-7.18.0.tar.gz", hash = "sha256:f747dcacabe96a73c5ed119517bb393f66bc505574c8cd10d7bbe03db1a0cf4e"},
+]
+markers = {main = "extra == \"export\""}
+
+[package.dependencies]
+beautifulsoup4 = "*"
+defusedxml = "*"
+jinja2 = ">=3.0"
+jupyter-core = ">=4.7"
+jupyterlab-pygments = "*"
+markupsafe = ">=2.0"
+mistune = ">=2.0.3,<4"
+nbclient = ">=0.5.0"
+nbformat = ">=5.7"
+packaging = "*"
+pandocfilters = ">=1.4.1"
+pygments = ">=2.4.1"
+traitlets = ">=5.1"
+turbohtml = ">=1.16.1"
+
+[package.extras]
+all = ["flaky", "intersphinx-registry", "ipykernel", "ipython", "ipywidgets (>=7.5)", "myst-parser", "nbsphinx (>=0.2.12)", "playwright", "pydata-sphinx-theme", "pyqtwebengine (>=5.15)", "pytest (>=7)", "sphinx (>=5.0.2)", "sphinxcontrib-spelling", "tornado (>=6.1)"]
+docs = ["intersphinx-registry", "ipykernel", "ipython", "myst-parser", "nbsphinx (>=0.2.12)", "pydata-sphinx-theme", "sphinx (>=5.0.2)", "sphinxcontrib-spelling"]
+qtpdf = ["pyqtwebengine (>=5.15)"]
+qtpng = ["pyqtwebengine (>=5.15)"]
+serve = ["tornado (>=6.1)"]
+test = ["flaky", "ipykernel", "ipywidgets (>=7.5)", "pytest (>=7)"]
+webhtml = ["playwright"]
+webpdf = ["playwright"]
+
+[[package]]
 name = "nbformat"
 version = "5.11.1"
 description = "The Jupyter Notebook format"
@@ -2551,7 +2655,7 @@ files = [
     {file = "nbformat-5.11.1-py3-none-any.whl", hash = "sha256:cc6698fa75f4fab8755ead786317815f13a6fee3b53311c0abb1a8b51d52f7ec"},
     {file = "nbformat-5.11.1.tar.gz", hash = "sha256:32d4521c68c6e7d5b29c76defaeed9f42ea733142b9b19f88277ce10390b9c4d"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.dependencies]
 fastjsonschema = ">=2.15"
@@ -2797,7 +2901,7 @@ files = [
     {file = "packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"},
     {file = "packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [[package]]
 name = "pandas"
@@ -2902,6 +3006,19 @@ timezone = ["pytz (>=2020.1)"]
 xml = ["lxml (>=6.0.0)"]
 
 [[package]]
+name = "pandocfilters"
+version = "1.5.1"
+description = "Utilities for writing pandoc filters in python"
+optional = false
+python-versions = ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*"
+groups = ["main", "dev"]
+files = [
+    {file = "pandocfilters-1.5.1-py2.py3-none-any.whl", hash = "sha256:93be382804a9cdb0a7267585f157e5d1731bbe5545a85b268d6f5fe6232de2bc"},
+    {file = "pandocfilters-1.5.1.tar.gz", hash = "sha256:002b4a555ee4ebc03f8b66307e287fa492e4a77b4ea14d3f934328297bb4939e"},
+]
+markers = {main = "extra == \"export\""}
+
+[[package]]
 name = "papermill"
 version = "2.7.0"
 description = "Parameterize and run Jupyter and nteract Notebooks"
@@ -2948,7 +3065,7 @@ files = [
     {file = "parso-0.8.8-py2.py3-none-any.whl", hash = "sha256:240c5454e1bd2bcde472260640c1bd2ca64ca208f9e774296275fe9ee231b98c"},
     {file = "parso-0.8.8.tar.gz", hash = "sha256:8cc31cc3fce25a75343bfa1bbb4037700fb9f695a6c4c3032b3cc4a53d1b996c"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.extras]
 qa = ["flake8 (==7.5.0)", "types-setuptools (==67.2.0.1)", "zuban (==0.5.1)"]
@@ -2982,7 +3099,7 @@ files = [
     {file = "pexpect-4.9.0-py2.py3-none-any.whl", hash = "sha256:7236d1e080e4936be2dc3e326cec0af72acf9212a7e1d060210e70a47e253523"},
     {file = "pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f"},
 ]
-markers = {main = "sys_platform != \"win32\" and sys_platform != \"emscripten\" and (extra == \"authoring\" or extra == \"snapshot\")", dev = "sys_platform != \"win32\" and sys_platform != \"emscripten\""}
+markers = {main = "sys_platform != \"win32\" and sys_platform != \"emscripten\" and (extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\")", dev = "sys_platform != \"win32\" and sys_platform != \"emscripten\""}
 
 [package.dependencies]
 ptyprocess = ">=0.5"
@@ -3100,7 +3217,7 @@ files = [
     {file = "platformdirs-4.16.0-py3-none-any.whl", hash = "sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18"},
     {file = "platformdirs-4.16.0.tar.gz", hash = "sha256:95b650a05a7ff99a7b1dc618e19ae3fd4711431d0bd42fef3ece7d4014b6a2ef"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [[package]]
 name = "pluggy"
@@ -3162,7 +3279,7 @@ files = [
     {file = "prompt_toolkit-3.0.53-py3-none-any.whl", hash = "sha256:01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2"},
     {file = "prompt_toolkit-3.0.53.tar.gz", hash = "sha256:9ec8a0ad96d5c56148b3f914aa79c1564c3fde5d2e6b876e7bc327e353cf8fa6"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.dependencies]
 wcwidth = ">=0.1.4"
@@ -3384,7 +3501,7 @@ files = [
     {file = "psutil-7.2.2-cp37-abi3-win_arm64.whl", hash = "sha256:8c233660f575a5a89e6d4cb65d9f938126312bca76d8fe087b947b3a1aaac9ee"},
     {file = "psutil-7.2.2.tar.gz", hash = "sha256:0746f5f8d406af344fd547f1c8daa5f5c33dbc293bb8d6a16d80b4bb88f59372"},
 ]
-markers = {main = "(extra == \"authoring\" or extra == \"snapshot\") and sys_platform != \"emscripten\" and sys_platform != \"cygwin\" and sys_platform != \"android\"", dev = "sys_platform != \"emscripten\" and sys_platform != \"cygwin\" and sys_platform != \"android\""}
+markers = {main = "(extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\") and sys_platform != \"emscripten\" and sys_platform != \"cygwin\" and sys_platform != \"android\"", dev = "sys_platform != \"emscripten\" and sys_platform != \"cygwin\" and sys_platform != \"android\""}
 
 [package.extras]
 dev = ["abi3audit", "black", "check-manifest", "colorama ; os_name == \"nt\"", "coverage", "packaging", "psleak", "pylint", "pyperf", "pypinfo", "pyreadline3 ; os_name == \"nt\"", "pytest", "pytest-cov", "pytest-instafail", "pytest-xdist", "pywin32 ; os_name == \"nt\" and implementation_name != \"pypy\"", "requests", "rstcheck", "ruff", "setuptools", "sphinx", "sphinx_rtd_theme", "toml-sort", "twine", "validate-pyproject[all]", "virtualenv", "vulture", "wheel", "wheel ; os_name == \"nt\" and implementation_name != \"pypy\"", "wmi ; os_name == \"nt\" and implementation_name != \"pypy\""]
@@ -3401,7 +3518,7 @@ files = [
     {file = "ptyprocess-0.7.0-py2.py3-none-any.whl", hash = "sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35"},
     {file = "ptyprocess-0.7.0.tar.gz", hash = "sha256:5c5d0a3b48ceee0b48485e0c26037c0acd7d29765ca3fbb5cb3831d347423220"},
 ]
-markers = {main = "sys_platform != \"win32\" and sys_platform != \"emscripten\" and (extra == \"authoring\" or extra == \"snapshot\")", dev = "sys_platform != \"win32\" and sys_platform != \"emscripten\""}
+markers = {main = "sys_platform != \"win32\" and sys_platform != \"emscripten\" and (extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\")", dev = "sys_platform != \"win32\" and sys_platform != \"emscripten\""}
 
 [[package]]
 name = "pure-eval"
@@ -3414,7 +3531,7 @@ files = [
     {file = "pure_eval-0.2.4-py3-none-any.whl", hash = "sha256:96cae060a313cfaad51bb761278bfb0e62dc0248d9315a81173752dc546cd37a"},
     {file = "pure_eval-0.2.4.tar.gz", hash = "sha256:260c2774686e651b79f8b8e7fc9d80b3599ea6a66334b47d5f4abb69fc2c0ea1"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.extras]
 tests = ["pytest"]
@@ -3459,7 +3576,7 @@ files = [
     {file = "pycparser-3.12-py3-none-any.whl", hash = "sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"},
     {file = "pycparser-3.12.tar.gz", hash = "sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6"},
 ]
-markers = {main = "platform_python_implementation != \"PyPy\" and implementation_name == \"pypy\" and (extra == \"snapshot\" or extra == \"gdrive\") or platform_python_implementation != \"PyPy\" and implementation_name != \"PyPy\" and extra == \"gdrive\" or implementation_name == \"pypy\" and extra == \"snapshot\"", dev = "platform_python_implementation != \"PyPy\" and implementation_name != \"PyPy\" or implementation_name == \"pypy\""}
+markers = {main = "(platform_python_implementation != \"PyPy\" or extra == \"snapshot\" or extra == \"export\") and (platform_python_implementation != \"PyPy\" or implementation_name == \"pypy\") and (implementation_name == \"pypy\" or extra == \"gdrive\") and implementation_name != \"PyPy\" and (python_version <= \"3.14\" or extra == \"snapshot\" or extra == \"export\" or extra == \"gdrive\") and (extra == \"gdrive\" or extra == \"snapshot\" or extra == \"export\")", dev = "platform_python_implementation != \"PyPy\" and implementation_name != \"PyPy\" or implementation_name == \"pypy\""}
 
 [[package]]
 name = "pygments"
@@ -3472,7 +3589,7 @@ files = [
     {file = "pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6"},
     {file = "pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.extras]
 windows-terminal = ["colorama (>=0.4.6)"]
@@ -3526,7 +3643,7 @@ files = [
     {file = "python_dateutil-4.0.0-py3-none-any.whl", hash = "sha256:a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c"},
     {file = "python_dateutil-4.0.0.tar.gz", hash = "sha256:d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"snapshot\" or extra == \"export\""}
 
 [package.dependencies]
 tzdata = "*"
@@ -3733,7 +3850,7 @@ files = [
     {file = "pyzmq-27.3.0-pp39-pypy39_pp73-win_amd64.whl", hash = "sha256:7ce9cebf124d032c8416b8c4f63e4a82d22943a04d903aeef35ad3eb29ee12e1"},
     {file = "pyzmq-27.3.0.tar.gz", hash = "sha256:bbedb3d1d99babc625f1dd9d7438acefd442b36b75073fd6bc1ef7c0a4b96d56"},
 ]
-markers = {main = "extra == \"snapshot\""}
+markers = {main = "extra == \"snapshot\" or extra == \"export\""}
 
 [package.dependencies]
 cffi = {version = "*", markers = "implementation_name == \"pypy\""}
@@ -3749,7 +3866,7 @@ files = [
     {file = "referencing-0.37.0-py3-none-any.whl", hash = "sha256:381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"},
     {file = "referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.dependencies]
 attrs = ">=22.2.0"
@@ -3936,7 +4053,7 @@ files = [
     {file = "rpds_py-2026.9.1-pp312-pypy312_pp80-macosx_11_0_arm64.whl", hash = "sha256:b242c27c8f836305a4a72df9cdd564386ac57b807bd252a063223331c9316b37"},
     {file = "rpds_py-2026.9.1.tar.gz", hash = "sha256:4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [[package]]
 name = "ruff"
@@ -3967,6 +4084,32 @@ files = [
 ]
 
 [[package]]
+name = "soupsieve"
+version = "2.10"
+description = "A modern CSS selector implementation for Beautiful Soup."
+optional = false
+python-versions = ">=3.10"
+groups = ["main", "dev"]
+files = [
+    {file = "soupsieve-2.10-py3-none-any.whl", hash = "sha256:8596eb8967d744174820280fa62b4542a2e955bfaccca73ed8a13c6eb8e9b502"},
+    {file = "soupsieve-2.10.tar.gz", hash = "sha256:49e9380d7d2905463583bafe285e818c7366a9ed7b3aee221c1ac79c905d8bc0"},
+]
+markers = {main = "python_version < \"3.14\" and extra == \"export\"", dev = "python_version < \"3.14\""}
+
+[[package]]
+name = "soupsieve"
+version = "4.1.6"
+description = "A modern CSS selector implementation for Beautiful Soup."
+optional = false
+python-versions = ">=3.11.5"
+groups = ["main", "dev"]
+files = [
+    {file = "soupsieve-4.1.6-py3-none-any.whl", hash = "sha256:85558f511c7d71e6695637939f3ff5997d54100abeca44df0d02903fe9368808"},
+    {file = "soupsieve-4.1.6.tar.gz", hash = "sha256:7bf8e1f92ffd3fffa5ed6e6bea5522ffebb7ea54e1d50e53552f3f5973bd6290"},
+]
+markers = {main = "python_version >= \"3.14\" and extra == \"export\"", dev = "python_version >= \"3.14\""}
+
+[[package]]
 name = "stack-data"
 version = "0.6.3"
 description = "Extract data from python stack frames and tracebacks for informative displays"
@@ -3977,7 +4120,7 @@ files = [
     {file = "stack_data-0.6.3-py3-none-any.whl", hash = "sha256:d5558e0c25a4cb0853cddad3d77da9891a08cb85dd9f9f91b9f8cd66e511e695"},
     {file = "stack_data-0.6.3.tar.gz", hash = "sha256:836a778de4fec4dcd1dcd89ed8abff8a221f58308462e1c4aa2a3cf30148f0b9"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [package.dependencies]
 asttokens = ">=2.1.0"
@@ -4056,7 +4199,7 @@ files = [
     {file = "tornado-6.6.2-cp315-cp315t-win_arm64.whl", hash = "sha256:6f2276c99b391103c8e28799523160b9684b55f68b1e4e87520a10f193a4fcef"},
     {file = "tornado-6.6.2.tar.gz", hash = "sha256:1e33a35c0c4add27f741305ba03a8730db5d15d2198c7bb85101843822bd1595"},
 ]
-markers = {main = "extra == \"snapshot\""}
+markers = {main = "extra == \"snapshot\" or extra == \"export\""}
 
 [[package]]
 name = "tqdm"
@@ -4091,11 +4234,73 @@ files = [
     {file = "traitlets-5.16.1-py3-none-any.whl", hash = "sha256:f775618166caa0396c8e337099240f2bd3e5e917d203b2e6fbe21a58d3cb1f6b"},
     {file = "traitlets-5.16.1.tar.gz", hash = "sha256:ed900c2b631aa3a112811139fa97b8d2c3bad5e989656bba4b7e52c7852c18c1"},
 ]
-markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\""}
+markers = {main = "extra == \"runner\" or extra == \"notebooks\" or extra == \"snapshot\" or extra == \"authoring\" or extra == \"export\""}
 
 [package.extras]
 docs = ["myst-parser", "pydata-sphinx-theme", "sphinx"]
 test = ["argcomplete (>=3.0.3) ; python_version < \"3.12\"", "argcomplete (>=3.5.2) ; python_version >= \"3.12\"", "mypy (>=2.0) ; implementation_name != \"pypy\"", "pre-commit", "pytest (>=7.0,<10.0)", "pytest-mock", "pytest-mypy-testing ; implementation_name != \"pypy\""]
+
+[[package]]
+name = "turbohtml"
+version = "1.19.0"
+description = "A fast, fully typed HTML toolkit for Python, powered by a C-accelerated core."
+optional = false
+python-versions = ">=3.11"
+groups = ["main", "dev"]
+files = [
+    {file = "turbohtml-1.19.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:3a27003edb47175be6327df63fa3a60270859dd3ff836cedd43bf7e5af1ba114"},
+    {file = "turbohtml-1.19.0-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:394b02900c2f0e396cc4db401264f4a56beb3a4e226c0ae1af92dbece5f6e80a"},
+    {file = "turbohtml-1.19.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:19d222791b3d441f03146e28c27431ad5a56981c582f5470f10e9413a8fc7160"},
+    {file = "turbohtml-1.19.0-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:c9cf8b7eb5421707c024cb080e2ce820fae2ea75735a9b11aba31b7e28096af7"},
+    {file = "turbohtml-1.19.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:cfe4bc503222a1a2ab8c737653e68b5985316e1cbf2f25bd44714c0a2aed0f12"},
+    {file = "turbohtml-1.19.0-cp311-cp311-win_amd64.whl", hash = "sha256:1807ad2c1baa20a1c037ebdf64c00c90510248f9937e70c8f1036b509e919969"},
+    {file = "turbohtml-1.19.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:e5680ca9a12fb7a1fde821e4934f145cb3f929501a6f18a171a3d2e7bf1b6b91"},
+    {file = "turbohtml-1.19.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:54e44f3f10b8d2ac9d6f98d3a063139b24df17e75b161abfcc856116fdb46a7f"},
+    {file = "turbohtml-1.19.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:45da76eec26ad818fbf8194042db4a4327286585e997977c033db403ce394be2"},
+    {file = "turbohtml-1.19.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:d649a0c4738a62e1dd8119b1fd28659a067d8f46487fb6ef4299ef1ca28c5a58"},
+    {file = "turbohtml-1.19.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:83e8f243bc8b4101e1970e3d6b9706fb3ea87120ad4f6e8f95bc73e5fbf9d322"},
+    {file = "turbohtml-1.19.0-cp312-cp312-win_amd64.whl", hash = "sha256:e8a56831060af77b76c7788be9f29c0580c1a48c64a7eaa620ea81aed6bf257a"},
+    {file = "turbohtml-1.19.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:672fc486cb8794c7e4d3995e3293503a42aacf67f6b20b2673fde3f11c55e535"},
+    {file = "turbohtml-1.19.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:7008b86f2e4c44a165d402d0e5cf65aaf95864c4182190ac098cb55032adea3b"},
+    {file = "turbohtml-1.19.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:b2ce2de07c5f53d9d82608b471495b535e9c3b60f1363ea58ec60b2163d9b753"},
+    {file = "turbohtml-1.19.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:9d89f46e1bf1d0aafcc9278262ee3cd4c40c15398fe5e43d368edf57daccf9bf"},
+    {file = "turbohtml-1.19.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:c99ebf215413c46eca34f9b507e09a3818b48e882ac421b44a045952bb0d0a99"},
+    {file = "turbohtml-1.19.0-cp313-cp313-win_amd64.whl", hash = "sha256:c6ac24452267d0471bc4a2388c9c167a30d818690af4dafe0c575a056a4f50ca"},
+    {file = "turbohtml-1.19.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:0bcd6de7cc859f83f17d6026e28399c699df0c2be4ddcf9c18cedfe2bcc431a4"},
+    {file = "turbohtml-1.19.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:9ce6056f5c2614750c015a7bd3b9471b2ce0783b3b4fd07f829cb02de078132a"},
+    {file = "turbohtml-1.19.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:a63c0f42e5df756691603494c53c2e1a939fde5b0c30979552ea63cbdd61ab7c"},
+    {file = "turbohtml-1.19.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:7400e4169115e9c07b5d1cd2033168da4a29fa5affb1ec67f2523e8b881b0d85"},
+    {file = "turbohtml-1.19.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:9443a9baddf469b155122f7613be764ac0c8102eb3635ea4dc0a4a875b09abbd"},
+    {file = "turbohtml-1.19.0-cp314-cp314-win_amd64.whl", hash = "sha256:46d63d85365d37eab85f69ed4321d22de8438536685529825910762b5d35371f"},
+    {file = "turbohtml-1.19.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:a070246dc3c1b2f916f8a72cb6aa0de4df4b7fcb8db73e78221296b2b0124b51"},
+    {file = "turbohtml-1.19.0-cp314-cp314t-manylinux_2_28_aarch64.whl", hash = "sha256:57f6d0107b91baf0d71ae7d2eedfde349cc4c38f77138230b53d79266ac75dd0"},
+    {file = "turbohtml-1.19.0-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:fe5afa7154e8dc78e1fae26ac9f4928850494cdbe029755bd7eeaf646eca5e01"},
+    {file = "turbohtml-1.19.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:517563cd3618d6db0fae9b346a3bf57390c6dd04f0942ce9f91624ff6752a0ec"},
+    {file = "turbohtml-1.19.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:d8561289bb06b9a7b74886ab3016c72fda54fb04de58bb2d55fbceef9c314cfd"},
+    {file = "turbohtml-1.19.0-cp314-cp314t-win_amd64.whl", hash = "sha256:ccf915ccf0943d0a851e40f966a8ed41144bd76aa13ff90cdb7d26b12728642d"},
+    {file = "turbohtml-1.19.0-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:a606ab7b57b65aa146ec2f246b01834d1c50f0d234cccc1b71806bdadf828d18"},
+    {file = "turbohtml-1.19.0-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:737de60619964281f4b32875c16d9ca394ab2a824b98749bd6e0bad441e8bf44"},
+    {file = "turbohtml-1.19.0-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:4c88fd620516732bc02a5380d148550932f546a9ca55149a3689acd7c4e3673f"},
+    {file = "turbohtml-1.19.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:c1b2ac5a6db2c8743ef58adb9a5326bb028e210e04c00fde3821e47bd7c99346"},
+    {file = "turbohtml-1.19.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:5e565622743b40dcc31d120263cdacc6c859d22644f9d4cca46d16e1a55d11a8"},
+    {file = "turbohtml-1.19.0-cp315-cp315-win_amd64.whl", hash = "sha256:b94c7dd9aef963079e9129ef4fb0fffb7134f8da59909a551130d10c59e6d056"},
+    {file = "turbohtml-1.19.0-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:2ae9bad31ddc1c473d9abf49cf6d06d600145ed55284785106f81b97cb27289b"},
+    {file = "turbohtml-1.19.0-cp315-cp315t-manylinux_2_28_aarch64.whl", hash = "sha256:09943a515bbdc3cdfd2e7bd9569ace8930c24abbe32845f8359621da4be95c55"},
+    {file = "turbohtml-1.19.0-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:3cba3e4fc1e1abb97f488fe9521af1dffa154cc4fb73984fe57a70220ffba012"},
+    {file = "turbohtml-1.19.0-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:6928a161e4d41593dffb0a8c0dd0bbe9e4c448448ac0c1ed70a18919c9bfff24"},
+    {file = "turbohtml-1.19.0-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:5177ee76ddf28664a39d89f25bb8cc7f1baf68ee6ad473c1423077c9998cc5a9"},
+    {file = "turbohtml-1.19.0-cp315-cp315t-win_amd64.whl", hash = "sha256:23cecfc2b8071244526e5903c5fa2088173047df17934a023a76fafa3d8849a5"},
+    {file = "turbohtml-1.19.0-pp311-pypy311_pp80-macosx_11_0_arm64.whl", hash = "sha256:183a8b42629724b31b2a59a0c038b37162f154d199420e8917e731d8a666c1d1"},
+    {file = "turbohtml-1.19.0-pp311-pypy311_pp80-manylinux_2_28_aarch64.whl", hash = "sha256:9f654547a8119807715e09a671a0f672c4a7c6927495c6c7031605854111a670"},
+    {file = "turbohtml-1.19.0-pp311-pypy311_pp80-manylinux_2_28_x86_64.whl", hash = "sha256:461fe6255d35e920300bd85fc51cbcd3de135ca8c5a1ccdb6596683d77d4fc2d"},
+    {file = "turbohtml-1.19.0-pp311-pypy311_pp80-win_amd64.whl", hash = "sha256:d256fcde9cbf65689e94df90058f8a27cae7434af50f9f5b93e3774c88de45c4"},
+    {file = "turbohtml-1.19.0-pp312-pypy312_pp81-macosx_11_0_arm64.whl", hash = "sha256:915ed3e0e40560b522ffbb322df388cc64b1c1ade0dcae141771ab3574b50358"},
+    {file = "turbohtml-1.19.0-pp312-pypy312_pp81-manylinux_2_28_aarch64.whl", hash = "sha256:2839f0057c37c14f701f0d4aeff69e4bf6bb0912d31d8019af5182ba9ed2ca4d"},
+    {file = "turbohtml-1.19.0-pp312-pypy312_pp81-manylinux_2_28_x86_64.whl", hash = "sha256:4698043b4199e9d6d00e68b6529ffd1fe78f981ba4a9697bf72cf158b92188ad"},
+    {file = "turbohtml-1.19.0-pp312-pypy312_pp81-win_amd64.whl", hash = "sha256:03e34934f19f6735dda2b9cdc46688197d0c444a888682deac8009edea78b668"},
+    {file = "turbohtml-1.19.0.tar.gz", hash = "sha256:66eeb554479abd0c824ee2b7fea134c10f421ea4534927cd07c366198df021c6"},
+]
+markers = {main = "extra == \"export\""}
 
 [[package]]
 name = "typing-extensions"
@@ -4108,7 +4313,7 @@ files = [
     {file = "typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"},
     {file = "typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5"},
 ]
-markers = {main = "extra == \"snapshot\" or extra == \"gdrive\" or (extra == \"snapshot\" or extra == \"gdrive\" or extra == \"runner\" or extra == \"notebooks\" or extra == \"authoring\") and python_version < \"3.13\""}
+markers = {main = "extra == \"snapshot\" or extra == \"export\" or extra == \"gdrive\" or (extra == \"snapshot\" or extra == \"export\" or extra == \"gdrive\" or extra == \"runner\" or extra == \"notebooks\" or extra == \"authoring\") and python_version < \"3.13\""}
 
 [[package]]
 name = "tzdata"
@@ -4121,7 +4326,7 @@ files = [
     {file = "tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"},
     {file = "tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"snapshot\" or extra == \"export\""}
 
 [[package]]
 name = "uritemplate"
@@ -4212,7 +4417,7 @@ files = [
     {file = "wcwidth-0.9.6-py3-none-any.whl", hash = "sha256:a1e564ff7fc57c735e8d798048c2be7ccad6f6e8caa5e2e44979ec56b98aa85c"},
     {file = "wcwidth-0.9.6.tar.gz", hash = "sha256:17ed780897b9dcc95eb71324425b2bc0500a6f4d4f2461db6ac4fd212daa3f3c"},
 ]
-markers = {main = "extra == \"authoring\" or extra == \"snapshot\""}
+markers = {main = "extra == \"authoring\" or extra == \"export\" or extra == \"snapshot\""}
 
 [[package]]
 name = "yarl"
@@ -4370,6 +4575,7 @@ propcache = ">=0.2.1"
 
 [extras]
 authoring = ["ipython", "matplotlib", "nbformat"]
+export = ["ipython", "nbconvert", "nbformat"]
 gdrive = ["google-api-python-client", "google-auth-oauthlib"]
 notebooks = ["jupytext", "nbformat"]
 runner = ["jupytext"]
@@ -4378,4 +4584,4 @@ snapshot = ["ipykernel", "jupytext", "papermill", "pillow"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11"
-content-hash = "be551e8e82c36df7aa6d933603b47ad0b2afe58a5bafe31d448d5dbc6b3427aa"
+content-hash = "8029fea3ee7df77b1902cbd5e490b63ca6c2c06386cb15fb00bf753dcb01ce14"

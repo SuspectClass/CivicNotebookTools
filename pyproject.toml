@@ -11,6 +11,7 @@ runner = ["jupytext>=1.17,<2"]  # reading a notebook's parameter defaults
 authoring = ["ipython>=8,<10", "matplotlib>=3.9,<4", "nbformat>=5.10,<6"]
 notebooks = ["jupytext>=1.17,<2", "nbformat>=5.10,<6"]  # writing working copies and syncing them
 snapshot = ["ipykernel>=6.29,<8", "jupytext>=1.17,<2", "papermill>=2.6,<3", "pillow>=10"]  # running notebooks and comparing outputs
+export = ["ipython>=8,<10", "nbconvert>=7.16,<8", "nbformat>=5.10,<6"]  # writing report files (Word needs Pandoc)
 gdrive = ["google-api-python-client>=2,<3", "google-auth-oauthlib>=1,<2"]  # publishing to Google Drive
 
 [tool.poetry]
@@ -21,6 +22,7 @@ jupytext = ">=1.17,<2"
 ipython = ">=8,<10"
 matplotlib = ">=3.9,<4"
 nbformat = ">=5.10,<6"
+nbconvert = ">=7.16,<8"
 pandas = ">=2.2,<4"
 ipykernel = ">=6.29,<8"
 papermill = ">=2.6,<3"

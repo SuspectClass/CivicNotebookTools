@@ -12,11 +12,14 @@ ALLOWED = {"project": set(), "provenance": {"project"}, "authoring": {"project",
            "reproduction": {"commands", "project", "provenance", "snapshot", "storage"},
            "runner": {"commands", "project", "provenance", "snapshot", "storage"},
            "notebooks": {"commands", "project", "snapshot"},
-           "devtools": {"commands", "snapshot"}}
+           "devtools": {"commands", "snapshot"},
+           "export": {"authoring", "project", "provenance"}}
 TOP_THIRD_PARTY = {"authoring": {"IPython", "matplotlib"},
+                   "export": {"nbconvert", "nbformat"},
                    "snapshot": {"ipykernel", "jupytext", "papermill"}}  # module -> what its extra provides for the whole module
 LAZY_THIRD_PARTY = {"jupytext", "nbformat", "pandas", "PIL"}  # imported inside a function or for type checking only
-MODULE_LAZY = {"gdrive": {"google", "google_auth_oauthlib", "googleapiclient"}}  # the same, for one module only
+MODULE_LAZY = {"export": {"IPython"},
+               "gdrive": {"google", "google_auth_oauthlib", "googleapiclient"}}  # the same, for one module only
 
 
 def imports(tree):
